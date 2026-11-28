@@ -10,7 +10,42 @@ document.addEventListener('DOMContentLoaded', () => {
   const views = document.querySelectorAll('.view-container');
   const sidebar = document.getElementById('sidebar');
   const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
+  const mobileToggleBtn = document.getElementById('mobile-sidebar-toggle');
+  const closeSidebarMobileBtn = document.getElementById('close-sidebar-mobile-btn');
+  const sidebarOverlay = document.getElementById('sidebar-overlay');
   const fullscreenBtn = document.getElementById('btn-fullscreen');
+
+  function openMobileSidebar() {
+    if (sidebar) sidebar.classList.add('mobile-open');
+    if (sidebarOverlay) sidebarOverlay.classList.add('active');
+  }
+
+  function closeMobileSidebar() {
+    if (sidebar) sidebar.classList.remove('mobile-open');
+    if (sidebarOverlay) sidebarOverlay.classList.remove('active');
+  }
+
+  if (mobileToggleBtn) {
+    mobileToggleBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (sidebar && sidebar.classList.contains('mobile-open')) {
+        closeMobileSidebar();
+      } else {
+        openMobileSidebar();
+      }
+    });
+  }
+
+  if (closeSidebarMobileBtn) {
+    closeSidebarMobileBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      closeMobileSidebar();
+    });
+  }
+
+  if (sidebarOverlay) {
+    sidebarOverlay.addEventListener('click', closeMobileSidebar);
+  }
 
   // Initialize Core Engines
   window.focusTimer = new FocusTimer();
@@ -40,6 +75,11 @@ document.addEventListener('DOMContentLoaded', () => {
       // Redraw stats chart if switching to stats view
       if (targetView === 'stats' && window.focusStats) {
         setTimeout(() => window.focusStats.drawChart(), 100);
+      }
+
+      // Close mobile/portrait drawer when navigating
+      if (window.innerWidth <= 900 || window.matchMedia('(orientation: portrait)').matches) {
+        closeMobileSidebar();
       }
     });
   });
