@@ -19,6 +19,9 @@
 
   <!-- App Shell -->
   <div class="app-shell">
+    <!-- Backdrop Overlay for Mobile/Portrait Sidebar -->
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
     <!-- Collapsible Sidebar -->
     <aside id="sidebar" class="sidebar">
       <div class="sidebar-header">
@@ -36,6 +39,12 @@
             <line x1="3" y1="12" x2="21" y2="12"></line>
             <line x1="3" y1="6" x2="21" y2="6"></line>
             <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+        <button id="close-sidebar-mobile-btn" class="close-sidebar-mobile-btn icon-btn" title="إغلاق القائمة" aria-label="إغلاق القائمة">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
           </svg>
         </button>
       </div>
@@ -116,6 +125,13 @@
       <!-- Top Header -->
       <header class="top-header">
         <div class="header-left">
+          <button id="mobile-sidebar-toggle" class="icon-btn mobile-sidebar-toggle" title="القائمة الجانبية" aria-label="القائمة الجانبية">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="3" y1="12" x2="21" y2="12"></line>
+              <line x1="3" y1="6" x2="21" y2="6"></line>
+              <line x1="3" y1="18" x2="21" y2="18"></line>
+            </svg>
+          </button>
           <div class="session-badge">
             <div id="session-badge-dot" class="session-indicator-dot"></div>
             <span id="session-badge-text">جلسة مذاكرة</span>
