@@ -1,0 +1,138 @@
+/* ============================================================
+   Focus — Main Application Controller
+   Coordinates navigation, sidebar toggling, settings persistence,
+   and Service Worker lifecycle.
+   ============================================================ */
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Navigation elements
+  const navItems = document.querySelectorAll('.nav-item');
+  const views = document.querySelectorAll('.view-container');
+  const sidebar = document.getElementById('sidebar');
+  const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
+  const fullscreenBtn = document.getElementById('btn-fullscreen');
+
+  // Initialize Core Engines
+  window.focusTimer = new FocusTimer();
+  window.focusWS = new FocusWebSocket();
+  window.focusThemes = new FocusThemes();
+  window.focusAmbience = new FocusAmbience();
+  window.focusStats = new FocusStats();
+  window.focusTimeline = new FocusTimeline();
+
+  // View Navigation
+  navItems.forEach((item) => {
+    item.addEventListener('click', (e) => {
+      e.preventDefault();
+      const targetView = item.dataset.view;
+
+      navItems.forEach((n) => n.classList.remove('active'));
+      item.classList.add('active');
+
+      views.forEach((v) => {
+        if (v.id === `view-${targetView}`) {
+          v.classList.add('active');
+        } else {
+          v.classList.remove('active');
+        }
+      });
+
+      // Redraw stats chart if switching to stats view
+      if (targetView === 'stats' && window.focusStats) {
+        setTimeout(() => window.focusStats.drawChart(), 100);
+      }
+    });
+  });
+
+  // Sidebar Collapse Toggle
+  if (toggleSidebarBtn && sidebar) {
+    toggleSidebarBtn.addEventListener('click', () => {
+      sidebar.classList.toggle('collapsed');
+      localStorage.setItem('sidebar_collapsed', sidebar.classList.contains('collapsed') ? 'true' : 'false');
+    });
+
+    if (localStorage.getItem('sidebar_collapsed') === 'true') {
+      sidebar.classList.add('collapsed');
+    }
+  }
+
+  // Fullscreen Toggle
+  if (fullscreenBtn) {
+    fullscreenBtn.addEventListener('click', () => {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) document.exitFullscreen();
+      }
+    });
+  }
+
+  // Settings Management
+  initSettings();
+
+  // Register Service Worker for Offline PWA
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('sw.js').then((reg) => {
+        console.log('Service Worker registered successfully:', reg.scope);
+      }).catch((err) => {
+        console.log('Service Worker registration skipped:', err);
+      });
+    });
+  }
+});
+
+function initSettings() {
+  const inputFocus = document.getElementById('setting-focus-duration');
+  const inputShort = document.getElementById('setting-short-break');
+  const inputLong = document.getElementById('setting-long-break');
+  const switchFreeMode = document.getElementById('setting-free-mode');
+  const inputWsUrl = document.getElementById('setting-ws-url');
+  const btnReconnectWs = document.getElementById('btn-reconnect-ws');
+
+  // Populate stored values
+  if (inputFocus) inputFocus.value = localStorage.getItem('focus_duration') || '25';
+  if (inputShort) inputShort.value = localStorage.getItem('short_break_duration') || '5';
+  if (inputLong) inputLong.value = localStorage.getItem('long_break_duration') || '15';
+  if (switchFreeMode) switchFreeMode.checked = localStorage.getItem('focus_mode') === 'free';
+  if (inputWsUrl) inputWsUrl.value = localStorage.getItem('ws_server_url') || 'ws://Focus.Local:8080';
+
+  // Listeners
+  if (inputFocus) {
+    inputFocus.addEventListener('change', (e) => {
+      localStorage.setItem('focus_duration', e.target.value);
+      if (window.focusTimer && window.focusTimer.mode === 'focus') window.focusTimer.loadSettings();
+    });
+  }
+
+  if (inputShort) {
+    inputShort.addEventListener('change', (e) => {
+      localStorage.setItem('short_break_duration', e.target.value);
+      if (window.focusTimer && window.focusTimer.mode === 'short_break') window.focusTimer.loadSettings();
+    });
+  }
+
+  if (inputLong) {
+    inputLong.addEventListener('change', (e) => {
+      localStorage.setItem('long_break_duration', e.target.value);
+      if (window.focusTimer && window.focusTimer.mode === 'long_break') window.focusTimer.loadSettings();
+    });
+  }
+
+  if (switchFreeMode) {
+    switchFreeMode.addEventListener('change', (e) => {
+      const mode = e.target.checked ? 'free' : 'pomodoro';
+      localStorage.setItem('focus_mode', mode);
+      if (window.focusTimer) window.focusTimer.loadSettings();
+    });
+  }
+
+  if (btnReconnectWs && inputWsUrl) {
+    btnReconnectWs.addEventListener('click', () => {
+      const newUrl = inputWsUrl.value.trim();
+      if (window.focusWS) {
+        window.focusWS.connect(newUrl);
+      }
+    });
+  }
+}

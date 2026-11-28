@@ -1,0 +1,469 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Focus — رفيق التركيز المكتبي</title>
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+</head>
+<body>
+  <!-- Dynamic Background Layer -->
+  <div class="bg-container">
+    <video id="bg-video" class="bg-media" autoplay loop muted playsinline style="display: none;"></video>
+    <img id="bg-image" class="bg-media" src="themes/Lofi%20Clouds.jpg" alt="Focus Background">
+  </div>
+  <div class="bg-overlay"></div>
+
+  <!-- App Shell -->
+  <div class="app-shell">
+    <!-- Collapsible Sidebar -->
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-header">
+        <div class="brand-wrapper">
+          <div class="brand-logo">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+          </div>
+          <span class="brand-title">Focus</span>
+        </div>
+        <button id="toggle-sidebar-btn" class="toggle-sidebar-btn" title="طي القائمة الجانبية">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <line x1="3" y1="18" x2="21" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <!-- 1: Timer -->
+        <a class="nav-item active" data-view="timer">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="nav-text">الرئيسية والمؤقت</span>
+        </a>
+
+        <!-- 2: Timeline -->
+        <a class="nav-item" data-view="timeline">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20v-6M6 20V10M18 20V4"></path>
+          </svg>
+          <span class="nav-text">الخط الزمني (Timeline)</span>
+        </a>
+
+        <!-- 3: Stats -->
+        <a class="nav-item" data-view="stats">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="20" x2="18" y2="10"></line>
+            <line x1="12" y1="20" x2="12" y2="4"></line>
+            <line x1="6" y1="20" x2="6" y2="14"></line>
+          </svg>
+          <span class="nav-text">الإحصائيات والإنتاجية</span>
+        </a>
+
+        <!-- 4: Themes -->
+        <a class="nav-item" data-view="themes">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="13.5" cy="6.5" r=".5" fill="currentColor"></circle>
+            <circle cx="17.5" cy="10.5" r=".5" fill="currentColor"></circle>
+            <circle cx="8.5" cy="7.5" r=".5" fill="currentColor"></circle>
+            <circle cx="6.5" cy="12.5" r=".5" fill="currentColor"></circle>
+            <path d="M12 2C6.5 2 2 6.5 2 12s4.5 10 10 10c.926 0 1.648-.746 1.648-1.688 0-.437-.18-.835-.437-1.125-.29-.289-.438-.652-.438-1.125a1.64 1.64 0 0 1 1.668-1.668h1.996c3.051 0 5.563-2.512 5.563-5.563C22 6.5 17.5 2 12 2z"></path>
+          </svg>
+          <span class="nav-text">السمات والخلفيات (56)</span>
+        </a>
+
+        <!-- 5: Ambience -->
+        <a class="nav-item" data-view="ambience">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+            <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+          </svg>
+          <span class="nav-text">الأصوات والأجواء</span>
+        </a>
+
+        <!-- 6: Settings -->
+        <a class="nav-item" data-view="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3"></circle>
+            <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"></path>
+          </svg>
+          <span class="nav-text">الإعدادات</span>
+        </a>
+      </nav>
+
+      <!-- Connection Status Card in Footer -->
+      <div class="sidebar-footer">
+        <div class="connection-card">
+          <div id="sidebar-status-dot" class="status-dot"></div>
+          <div class="connection-text">
+            <span style="font-weight: 600; color: #fff;">حالة الهاتف</span>
+            <span id="sidebar-status-text" style="color: var(--text-muted); font-size: 11px;">جارٍ الاتصال...</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <main class="main-content">
+      <!-- Top Header -->
+      <header class="top-header">
+        <div class="header-left">
+          <div class="session-badge">
+            <div id="session-badge-dot" class="session-indicator-dot"></div>
+            <span id="session-badge-text">جلسة مذاكرة</span>
+          </div>
+        </div>
+
+        <div class="header-right">
+          <button id="btn-fullscreen" class="icon-btn" title="ملء الشاشة">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"></path>
+            </svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- View 1: Main Timer -->
+      <section id="view-timer" class="view-container active">
+        <div class="timer-view-wrapper">
+          <div class="timer-glass-card">
+            <!-- Circular Progress SVG -->
+            <div class="timer-circle-container">
+              <svg class="timer-svg" viewBox="0 0 260 260">
+                <circle class="timer-track" cx="130" cy="130" r="120"></circle>
+                <circle id="timer-progress-circle" class="timer-progress" cx="130" cy="130" r="120"></circle>
+              </svg>
+              <div class="timer-center-info">
+                <div id="timer-digits" class="timer-digits">25:00</div>
+                <div id="timer-mode-label" class="timer-mode-label">جلسة مذاكرة</div>
+              </div>
+            </div>
+
+            <!-- Cycles dots (Pomodoro 1 of 4) -->
+            <div class="timer-cycles-indicator">
+              <div class="cycle-dot"></div>
+              <div class="cycle-dot"></div>
+              <div class="cycle-dot"></div>
+              <div class="cycle-dot"></div>
+            </div>
+
+            <!-- Controls -->
+            <div class="timer-controls">
+              <!-- Reset button -->
+              <button id="btn-reset" class="btn-secondary-action" title="إعادة ضبط">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+                  <path d="M3 3v5h5"></path>
+                </svg>
+              </button>
+
+              <!-- Main Play/Pause Button with Purple Glow -->
+              <button id="btn-play-pause" class="btn-primary-action" title="بدء / إيقاف مؤقت">
+                <svg id="play-pause-icon" viewBox="0 0 24 24" fill="white">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+              </button>
+
+              <!-- Skip button -->
+              <button id="btn-skip" class="btn-secondary-action" title="تخطي للمرحلة التالية">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <polygon points="5 4 15 12 5 20 5 4"></polygon>
+                  <line x1="19" y1="5" x2="19" y2="19"></line>
+                </svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Bar -->
+          <div class="quick-bar-card">
+            <div id="btn-add-5" class="quick-bar-item">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+              <span>+5 دقائق إضافية</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 2: Timeline -->
+      <section id="view-timeline" class="view-container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">الخط الزمني لجلساتك</h2>
+            <p class="section-subtitle">سجل زمني دقيق لكل جلسات المذاكرة وفترات الاستراحة المكتملة</p>
+          </div>
+        </div>
+        <div id="timeline-list" class="timeline-list"></div>
+      </section>
+
+      <!-- View 3: Stats -->
+      <section id="view-stats" class="view-container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">إحصائيات التركيز والإنتاجية</h2>
+            <p class="section-subtitle">نظرة شاملة على تقدمك وساعات الالتزام اليومية والأسبوعية</p>
+          </div>
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div class="stat-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            </div>
+            <div id="stat-total-hours" class="stat-value">2.0 س</div>
+            <div class="stat-label">إجمالي ساعات التركيز</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+            </div>
+            <div id="stat-total-sessions" class="stat-value">4</div>
+            <div class="stat-label">جلسات مكتملة</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+            </div>
+            <div id="stat-streak" class="stat-value">3 أيام</div>
+            <div class="stat-label">أيام متتالية (Streak)</div>
+          </div>
+
+          <div class="stat-card">
+            <div class="stat-icon">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 20V10M12 20V4M6 20v-6"></path></svg>
+            </div>
+            <div id="stat-completion-rate" class="stat-value">94%</div>
+            <div class="stat-label">معدل الإنجاز والالتزام</div>
+          </div>
+        </div>
+
+        <div class="chart-card">
+          <h3 style="font-size: 18px; font-weight: 700; margin-bottom: 4px;">توزيع دقائق التركيز خلال الأسبوع</h3>
+          <p style="font-size: 13px; color: var(--text-muted);">رسم بياني تفاعلي يوضح دقائق المذاكرة اليومية</p>
+          <div class="chart-canvas-wrapper">
+            <canvas id="weekly-chart-canvas"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 4: Themes -->
+      <section id="view-themes" class="view-container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">سمات وخلفيات Flocus (56 سِمة)</h2>
+            <p class="section-subtitle">اختر السمة التي تفضلها من بين 53 خلفية فائقة الدقة و3 سمات فيديو حية متحركة</p>
+          </div>
+        </div>
+
+        <!-- Filter Bar -->
+        <div class="themes-filter-bar">
+          <button class="filter-chip active" data-category="all">الكل (56)</button>
+          <button class="filter-chip" data-category="animated">السمات المتحركة (3)</button>
+          <button class="filter-chip" data-category="scenic">مناظر خلابة (24)</button>
+          <button class="filter-chip" data-category="interior">مساحات داخلية (15)</button>
+          <button class="filter-chip" data-category="nature">طبيعة (7)</button>
+          <button class="filter-chip" data-category="urban">مدن وشوارع (7)</button>
+        </div>
+
+        <!-- Themes Grid -->
+        <div id="themes-grid" class="themes-grid"></div>
+      </section>
+
+      <!-- View 5: Ambience -->
+      <section id="view-ambience" class="view-container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">الأصوات والأجواء المحيطة</h2>
+            <p class="section-subtitle">توليد نغمات وأصوات تركيز هادئة تعمل 100% دون اتصال بالإنترنت</p>
+          </div>
+        </div>
+
+        <div class="ambience-grid">
+          <!-- Rain -->
+          <div class="sound-card" data-sound="rain">
+            <div class="sound-card-header">
+              <div class="sound-meta">
+                <div class="sound-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 16.58A5 5 0 0 0 18 7h-1.26A8 8 0 1 0 4 15.25"></path><line x1="8" y1="19" x2="8" y2="21"></line><line x1="12" y1="17" x2="12" y2="19"></line><line x1="16" y1="19" x2="16" y2="21"></line></svg>
+                </div>
+                <div>
+                  <div class="sound-title">صوت المطر الهادئ</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">عزل الضوضاء والهدوء الذهني</div>
+                </div>
+              </div>
+              <button class="sound-toggle-btn" title="تشغيل / إيقاف">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </button>
+            </div>
+            <div class="volume-slider-wrapper">
+              <input type="range" min="0" max="100" value="50">
+            </div>
+          </div>
+
+          <!-- Fireplace -->
+          <div class="sound-card" data-sound="fire">
+            <div class="sound-card-header">
+              <div class="sound-meta">
+                <div class="sound-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z"></path></svg>
+                </div>
+                <div>
+                  <div class="sound-title">مدفأة الحطب</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">دفء كلاسيكي وأصوات خشب مهدئة</div>
+                </div>
+              </div>
+              <button class="sound-toggle-btn" title="تشغيل / إيقاف">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </button>
+            </div>
+            <div class="volume-slider-wrapper">
+              <input type="range" min="0" max="100" value="50">
+            </div>
+          </div>
+
+          <!-- Waves -->
+          <div class="sound-card" data-sound="waves">
+            <div class="sound-card-header">
+              <div class="sound-meta">
+                <div class="sound-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 12c.6.5 1.2.8 2 .8 1.6 0 2.5-1.1 3.5-1.1 1.6 0 2.5 1.1 3.5 1.1 1.6 0 2.5-1.1 3.5-1.1 1.6 0 2.5 1.1 3.5 1.1.8 0 1.4-.3 2-.8"></path></svg>
+                </div>
+                <div>
+                  <div class="sound-title">أمواج البحر</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">إيقاع طبيعي متدرج يساعد على التأمل</div>
+                </div>
+              </div>
+              <button class="sound-toggle-btn" title="تشغيل / إيقاف">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </button>
+            </div>
+            <div class="volume-slider-wrapper">
+              <input type="range" min="0" max="100" value="50">
+            </div>
+          </div>
+
+          <!-- White / Brown Noise -->
+          <div class="sound-card" data-sound="noise">
+            <div class="sound-card-header">
+              <div class="sound-meta">
+                <div class="sound-icon">
+                  <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="2" y1="12" x2="22" y2="12"></line><path d="M6 12v3a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2v-3"></path></svg>
+                </div>
+                <div>
+                  <div class="sound-title">الضوضاء البنية (Brown Noise)</div>
+                  <div style="font-size: 12px; color: var(--text-muted);">عزل فوري لكافة التشتت الخارجي</div>
+                </div>
+              </div>
+              <button class="sound-toggle-btn" title="تشغيل / إيقاف">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+              </button>
+            </div>
+            <div class="volume-slider-wrapper">
+              <input type="range" min="0" max="100" value="30">
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- View 6: Settings -->
+      <section id="view-settings" class="view-container">
+        <div class="section-header">
+          <div>
+            <h2 class="section-title">إعدادات Focus</h2>
+            <p class="section-subtitle">تخصيص أوقات الجلسات، أوضاع التركيز، والربط المحلي مع الهاتف</p>
+          </div>
+        </div>
+
+        <!-- Timer Durations -->
+        <div class="settings-section-card">
+          <div class="settings-card-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+            أوقات الجلسات (بالدقائق)
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <h5>مدة جلسة المذاكرة</h5>
+              <p>الوقت الافتراضي المخصص لكل جلسة تركيز</p>
+            </div>
+            <input id="setting-focus-duration" type="number" class="number-input" min="1" max="120" value="25">
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <h5>مدة الاستراحة القصيرة</h5>
+              <p>استراحة سريعة بين جلسات المذاكرة المتتالية</p>
+            </div>
+            <input id="setting-short-break" type="number" class="number-input" min="1" max="30" value="5">
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <h5>مدة الاستراحة الطويلة</h5>
+              <p>استراحة ممتدة بعد إتمام 4 دورات مذاكرة</p>
+            </div>
+            <input id="setting-long-break" type="number" class="number-input" min="5" max="60" value="15">
+          </div>
+        </div>
+
+        <!-- Mode Selection -->
+        <div class="settings-section-card">
+          <div class="settings-card-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"></path></svg>
+            وضع التركيز الحر (Free Focus)
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <h5>تفعيل التركيز الحر بدلاً من بومودورو</h5>
+              <p>مؤقت تصاعدي مفتوح بدون وقت انتهاء محدد يناسب جلسات المذاكرة الطويلة</p>
+            </div>
+            <label class="switch">
+              <input id="setting-free-mode" type="checkbox">
+              <span class="slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Phone Connection -->
+        <div class="settings-section-card">
+          <div class="settings-card-title">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect><line x1="12" y1="18" x2="12.01" y2="18"></line></svg>
+            الاتصال المحلي بهاتف Android
+          </div>
+
+          <div class="settings-row">
+            <div class="settings-label">
+              <h5>عنوان خادم الهاتف المحلي (WebSocket)</h5>
+              <p>عنوان الشبكة المحلية الخاص بخادم الهاتف (مثل ws://Focus.Local:8080)</p>
+            </div>
+            <input id="setting-ws-url" type="text" class="text-input" value="ws://Focus.Local:8080">
+          </div>
+
+          <div style="display: flex; justify-content: flex-end; margin-top: 16px;">
+            <button id="btn-reconnect-ws" class="btn-primary">إعادة الاتصال بالهاتف</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Scripts -->
+  <script src="js/timer.js"></script>
+  <script src="js/websocket.js"></script>
+  <script src="js/themes.js"></script>
+  <script src="js/ambience.js"></script>
+  <script src="js/stats.js"></script>
+  <script src="js/timeline.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
