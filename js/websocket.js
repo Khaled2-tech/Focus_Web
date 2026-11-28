@@ -7,7 +7,9 @@
 class FocusWebSocket {
   constructor() {
     this.ws = null;
-    this.url = localStorage.getItem('ws_server_url') || 'ws://Focus.Local:8080';
+    const defaultHost = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname : 'Focus.Local';
+    const defaultPort = (typeof window !== 'undefined' && window.location && window.location.port) ? window.location.port : '8080';
+    this.url = localStorage.getItem('ws_server_url') || ;
     this.reconnectTimer = null;
     this.isConnected = false;
 
