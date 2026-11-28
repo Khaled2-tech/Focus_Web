@@ -1,0 +1,394 @@
+[
+  {
+    "id": "loficafe-animated",
+    "name": "Rainy Lofi Cafe",
+    "filename": "Rainy Lofi Cafe.mp4",
+    "category": "animated",
+    "type": "video"
+  },
+  {
+    "id": "CountrysideMorning",
+    "name": "Countryside Morning",
+    "filename": "Countryside Morning.jpg",
+    "category": "nature",
+    "type": "image"
+  },
+  {
+    "id": "totoforest",
+    "name": "Toto Forest",
+    "filename": "Toto Forest.jpg",
+    "category": "nature",
+    "type": "image"
+  },
+  {
+    "id": "loficlouds",
+    "name": "Lofi Clouds",
+    "filename": "Lofi Clouds.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "Fireplace-animated",
+    "name": "Flickering Fireplace",
+    "filename": "Flickering Fireplace.mp4",
+    "category": "animated",
+    "type": "video"
+  },
+  {
+    "id": "DuskPeak",
+    "name": "Dusk Peak",
+    "filename": "Dusk Peak.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "TuscanVillage",
+    "name": "Tuscan Village",
+    "filename": "Tuscan Village.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "ForestRetreat",
+    "name": "Forest Retreat",
+    "filename": "Forest Retreat.jpg",
+    "category": "nature",
+    "type": "image"
+  },
+  {
+    "id": "CottonCandySky",
+    "name": "Cotton Candy Sky",
+    "filename": "Cotton Candy Sky.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "CountrysideNight",
+    "name": "Countryside Night",
+    "filename": "Countryside Night.jpg",
+    "category": "nature",
+    "type": "image"
+  },
+  {
+    "id": "UnderwaterReef",
+    "name": "Underwater Reef",
+    "filename": "Underwater Reef.jpg",
+    "category": "nature",
+    "type": "image"
+  },
+  {
+    "id": "ButterflyConservatory",
+    "name": "Butterfly Conservatory",
+    "filename": "Butterfly Conservatory.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "loficafe",
+    "name": "Lofi Cafe",
+    "filename": "Lofi Cafe.jpg",
+    "category": "urban",
+    "type": "image"
+  },
+  {
+    "id": "morningsakura",
+    "name": "Morning Sakura",
+    "filename": "Morning Sakura.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "CozyFireplace",
+    "name": "Cozy Fireplace",
+    "filename": "Cozy Fireplace.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "Superbloom",
+    "name": "Superbloom",
+    "filename": "Superbloom.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "winter-animated",
+    "name": "Snowy Winter Cabin",
+    "filename": "Snowy Winter Cabin.mp4",
+    "category": "animated",
+    "type": "video"
+  },
+  {
+    "id": "wintercabin",
+    "name": "Winter Cabin",
+    "filename": "Winter Cabin.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "MinimalistDesert",
+    "name": "Minimalist Desert",
+    "filename": "Minimalist Desert.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "convenience",
+    "name": "Fuji Convenience",
+    "filename": "Fuji Convenience.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "dunenight",
+    "name": "Dune Night",
+    "filename": "Dune Night.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "AustrianAlps",
+    "name": "Austrian Alps",
+    "filename": "Austrian Alps.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "TropicalRiver",
+    "name": "Tropical River",
+    "filename": "Tropical River.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "CozyKitchen",
+    "name": "Cozy Kitchen",
+    "filename": "Cozy Kitchen.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "LavenderField",
+    "name": "Lavender Field",
+    "filename": "Lavender Field.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "WesternTown",
+    "name": "Western Town",
+    "filename": "Western Town.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "CapriSummer",
+    "name": "Capri Summer",
+    "filename": "Capri Summer.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "GoldenGateFog",
+    "name": "Golden Gate Fog",
+    "filename": "Golden Gate Fog.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "TokyoCommute",
+    "name": "Tokyo Commute",
+    "filename": "Tokyo Commute.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "dunesunrise",
+    "name": "Dune Sunrise",
+    "filename": "Dune Sunrise.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "Eras",
+    "name": "Eras",
+    "filename": "Eras.jpg",
+    "category": "urban",
+    "type": "image"
+  },
+  {
+    "id": "outerspace",
+    "name": "Outer Space",
+    "filename": "Outer Space.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "Arcade",
+    "name": "Arcade",
+    "filename": "Arcade.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "safarisunset",
+    "name": "Safari Sunset",
+    "filename": "Safari Sunset.jpg",
+    "category": "nature",
+    "type": "image"
+  },
+  {
+    "id": "cherry",
+    "name": "Sakura Street",
+    "filename": "Sakura Street.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "beachsunset",
+    "name": "Beach Sunset",
+    "filename": "Beach Sunset.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "fireplace",
+    "name": "Cozy Cabin",
+    "filename": "Cozy Cabin.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "saukrabedroom",
+    "name": "Sakura Bedroom",
+    "filename": "Sakura Bedroom.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "seoulnightcafe",
+    "name": "Seoul Night Cafe",
+    "filename": "Seoul Night Cafe.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "darkacademialibrary",
+    "name": "Dark Academia",
+    "filename": "Dark Academia.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "forest",
+    "name": "Wisdom Forest",
+    "filename": "Wisdom Forest.jpg",
+    "category": "nature",
+    "type": "image"
+  },
+  {
+    "id": "rainynycevening",
+    "name": "Rainy NYC Evening",
+    "filename": "Rainy NYC Evening.jpg",
+    "category": "urban",
+    "type": "image"
+  },
+  {
+    "id": "nightlofibedroom",
+    "name": "Lofi Bedroom",
+    "filename": "Lofi Bedroom.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "aquariumtunnel",
+    "name": "Aquarium Tunnel",
+    "filename": "Aquarium Tunnel.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "firstclass",
+    "name": "First Class",
+    "filename": "First Class.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "sunshineplaza",
+    "name": "Sunshine Plaza",
+    "filename": "Sunshine Plaza.jpg",
+    "category": "urban",
+    "type": "image"
+  },
+  {
+    "id": "coastal",
+    "name": "Coastal Breeze",
+    "filename": "Coastal Breeze.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "library",
+    "name": "Morning Library",
+    "filename": "Morning Library.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "brooklynbridge",
+    "name": "Brooklyn Bridge",
+    "filename": "Brooklyn Bridge.jpg",
+    "category": "urban",
+    "type": "image"
+  },
+  {
+    "id": "lakecomopath",
+    "name": "Lake Como Path",
+    "filename": "Lake Como Path.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "cafe",
+    "name": "Cafe Jenesais",
+    "filename": "Cafe Jenesais.jpg",
+    "category": "urban",
+    "type": "image"
+  },
+  {
+    "id": "bedroom",
+    "name": "Lush Bedroom",
+    "filename": "Lush Bedroom.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "driving",
+    "name": "Driver's Seat",
+    "filename": "Driver's Seat.jpg",
+    "category": "interior",
+    "type": "image"
+  },
+  {
+    "id": "holidaystreet",
+    "name": "Holiday Street",
+    "filename": "Holiday Street.jpg",
+    "category": "urban",
+    "type": "image"
+  },
+  {
+    "id": "flocushollow",
+    "name": "Flocus Hollow",
+    "filename": "Flocus Hollow.jpg",
+    "category": "scenic",
+    "type": "image"
+  },
+  {
+    "id": "park",
+    "name": "Fall Central Park",
+    "filename": "Fall Central Park.jpg",
+    "category": "scenic",
+    "type": "image"
+  }
+]
