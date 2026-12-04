@@ -48,12 +48,17 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // Initialize Core Engines
-  window.focusTimer = new FocusTimer();
-  window.focusWS = new FocusWebSocket();
-  window.focusThemes = new FocusThemes();
-  window.focusAmbience = new FocusAmbience();
-  window.focusStats = new FocusStats();
-  window.focusTimeline = new FocusTimeline();
+  // Each engine starts independently so one failure never blocks navigation
+  const safeInit = (name, factory) => {
+    try { window[name] = factory(); }
+    catch (err) { console.error(`Failed to start ${name}:`, err); }
+  };
+  safeInit('focusTimer', () => new FocusTimer());
+  safeInit('focusWS', () => new FocusWebSocket());
+  safeInit('focusThemes', () => new FocusThemes());
+  safeInit('focusAmbience', () => new FocusAmbience());
+  safeInit('focusStats', () => new FocusStats());
+  safeInit('focusTimeline', () => new FocusTimeline());
 
   // View Navigation
   navItems.forEach((item) => {
