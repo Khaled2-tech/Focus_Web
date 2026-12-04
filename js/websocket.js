@@ -7,9 +7,14 @@
 class FocusWebSocket {
   constructor() {
     this.ws = null;
-    const defaultHost = (typeof window !== 'undefined' && window.location && window.location.hostname) ? window.location.hostname : 'Focus.Local';
-    const defaultPort = (typeof window !== 'undefined' && window.location && window.location.port) ? window.location.port : '8080';
-    this.url = localStorage.getItem('ws_server_url') || ;
+    const loc = window.location || {};
+    // When served by the phone (http://Focus.Local:8080) connect back to the same host;
+    // otherwise (preview link / local file) fall back to the phone's local address.
+    const servedByPhone = loc.protocol === 'http:' && loc.port === '8080';
+    const defaultUrl = servedByPhone ? `ws://${loc.hostname}:8080/ws` : 'ws://Focus.Local:8080/ws';
+    this.url = localStorage.getItem('ws_server_url') || defaultUrl;
+    // HTTPS pages (e.g. the GitHub Pages preview) are not allowed to open ws:// connections.
+    this.standalone = loc.protocol === 'https:';
     this.reconnectTimer = null;
     this.isConnected = false;
 
@@ -30,6 +35,12 @@ class FocusWebSocket {
     if (this.ws) {
       this.ws.close();
       this.ws = null;
+    }
+
+    if (this.standalone) {
+      this.isConnected = false;
+      this.updateStatus(false, 'وضع المعاينة (بدون هاتف)');
+      return;
     }
 
     this.updateStatus(false, 'جارٍ الاتصال...');
