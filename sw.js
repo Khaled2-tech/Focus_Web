@@ -1,5 +1,6 @@
-const CACHE_NAME = 'focus-web-v3';
+const CACHE_NAME = 'focus-web-v4';
 const THEMES_CACHE = 'focus-themes-cache';
+const THUMBS_CACHE = 'focus-thumbs-cache';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -23,7 +24,7 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys().then((keys) => Promise.all(
-      keys.map((key) => (key !== CACHE_NAME && key !== THEMES_CACHE) ? caches.delete(key) : null)
+      keys.map((key) => (key !== CACHE_NAME && key !== THEMES_CACHE && key !== THUMBS_CACHE) ? caches.delete(key) : null)
     ))
   );
   self.clients.claim();
@@ -38,17 +39,24 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
 
-  // Theme images/videos: cache first (heavy files, stay offline forever)
-  if (isThemeMedia(url)) {
+  // Thumbnails (tiny, ~700KB for all 56): cache first so the library works offline
+  if (url.pathname.includes('/themes/thumbs/')) {
     event.respondWith(
       caches.match(event.request).then((cached) => cached || fetch(event.request).then((res) => {
         if (res && res.status === 200) {
           const copy = res.clone();
-          caches.open(THEMES_CACHE).then((c) => c.put(event.request, copy));
+          caches.open(THUMBS_CACHE).then((c) => c.put(event.request, copy));
         }
         return res;
       }))
     );
+    return;
+  }
+
+  // Full theme media: only what the user picked is stored (managed by js/themes.js).
+  // Serve from cache when saved, otherwise straight from the network without storing.
+  if (isThemeMedia(url)) {
+    event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
     return;
   }
 
