@@ -1,4 +1,5 @@
-const CACHE_NAME = 'focus-web-v1';
+const CACHE_NAME = 'focus-web-v2';
+const THEMES_CACHE = 'focus-themes-cache';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -14,54 +15,51 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll(STATIC_ASSETS);
-    })
-  );
+  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(STATIC_ASSETS)));
   self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) => {
-      return Promise.all(
-        keys.map((key) => {
-          if (key !== CACHE_NAME && key !== 'focus-themes-cache') {
-            return caches.delete(key);
-          }
-        })
-      );
-    })
+    caches.keys().then((keys) => Promise.all(
+      keys.map((key) => (key !== CACHE_NAME && key !== THEMES_CACHE) ? caches.delete(key) : null)
+    ))
   );
   self.clients.claim();
 });
 
-self.addEventListener('fetch', (event) => {
-  const url = new URL(event.request.url);
+function isThemeMedia(url) {
+  return url.pathname.includes('/themes/') && !url.pathname.endsWith('.json');
+}
 
-  // For themes media or static assets: Cache first with network fallback
-  event.respondWith(
-    caches.match(event.request).then((cachedResponse) => {
-      if (cachedResponse) {
-        return cachedResponse;
-      }
-      return fetch(event.request).then((networkResponse) => {
-        if (
-          networkResponse &&
-          networkResponse.status === 200 &&
-          (url.pathname.includes('/themes/') || STATIC_ASSETS.includes(url.pathname))
-        ) {
-          const responseToCache = networkResponse.clone();
-          caches.open(url.pathname.includes('/themes/') ? 'focus-themes-cache' : CACHE_NAME).then((cache) => {
-            cache.put(event.request, responseToCache);
-          });
+self.addEventListener('fetch', (event) => {
+  if (event.request.method !== 'GET') return;
+  const url = new URL(event.request.url);
+  if (url.origin !== self.location.origin) return;
+
+  // Theme images/videos: cache first (heavy files, stay offline forever)
+  if (isThemeMedia(url)) {
+    event.respondWith(
+      caches.match(event.request).then((cached) => cached || fetch(event.request).then((res) => {
+        if (res && res.status === 200) {
+          const copy = res.clone();
+          caches.open(THEMES_CACHE).then((c) => c.put(event.request, copy));
         }
-        return networkResponse;
-      }).catch(() => {
-        // Fallback for offline if not found
-        return cachedResponse;
-      });
-    })
+        return res;
+      }))
+    );
+    return;
+  }
+
+  // Site code (HTML/CSS/JS/JSON): network first, so every edit shows on refresh;
+  // falls back to the cached copy when offline.
+  event.respondWith(
+    fetch(event.request, { cache: 'no-store' }).then((res) => {
+      if (res && res.status === 200) {
+        const copy = res.clone();
+        caches.open(CACHE_NAME).then((c) => c.put(event.request, copy));
+      }
+      return res;
+    }).catch(() => caches.match(event.request))
   );
 });
