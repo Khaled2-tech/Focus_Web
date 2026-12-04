@@ -1,4 +1,4 @@
-const CACHE_NAME = 'focus-web-v4';
+const CACHE_NAME = 'focus-web-v5';
 const THEMES_CACHE = 'focus-themes-cache';
 const THUMBS_CACHE = 'focus-thumbs-cache';
 const STATIC_ASSETS = [
@@ -56,8 +56,7 @@ self.addEventListener('fetch', (event) => {
   // Full theme media: only what the user picked is stored (managed by js/themes.js).
   // Serve from cache when saved, otherwise straight from the network without storing.
   if (isThemeMedia(url)) {
-    event.respondWith(caches.match(event.request).then((cached) => cached || fetch(event.request)));
-    return;
+    return; // stored in IndexedDB by js/themes.js, let the browser fetch normally
   }
 
   // Site code (HTML/CSS/JS/JSON): network first, so every edit shows on refresh;

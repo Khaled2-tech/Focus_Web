@@ -101,32 +101,45 @@ body[data-view="ambient"] .ambient-card { display: flex; }
 .dock-left, .dock-right { position: fixed; bottom: 40px; z-index: 6; display: flex; align-items: center; gap: 8px; }
 .dock-left { left: var(--edge); }
 .dock-right { right: var(--edge); }
-.dock-btn {
-  width: 36px; height: 36px; border-radius: 9px; display: grid; place-items: center;
-  background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-  color: rgba(255, 255, 255, 0.92); transition: background .2s, transform .15s;
+/* Flocus dashboard buttons (exact values from app.flocus.com) */
+.dash-button {
+  height: 36px; width: 36px; display: flex; justify-content: center; align-items: center;
+  border-radius: .75rem; background-color: rgba(21, 18, 47, .35); border: 1px solid transparent;
+  color: #fff; transition: 175ms ease-in-out; padding: 8px; position: relative; z-index: 5;
 }
-.dock-btn svg { width: 18px; height: 18px; }
-.dock-btn:hover { background: rgba(255, 255, 255, 0.24); }
-.dock-btn.active { background: var(--primary-2); color: #fff; box-shadow: 0 0 16px var(--glow); }
+.dash-button svg { width: 18px; height: 18px; color: #fff; transition: 175ms ease-in-out; }
+.dash-button:hover, .dash-button.active { background-color: #7432FF; border-color: #7432FF; }
+.dash-button:focus, .dash-button:focus-visible { outline: 0; }
 
-.mode-switch-wrap { position: relative; }
-.mode-switch {
-  display: flex; align-items: center; gap: 2px; height: 36px; padding: 0 2px; border-radius: 10px;
-  background: rgba(255, 255, 255, 0.14); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+.dash-mode {
+  --dash-slot: 2.125rem; --dash-icon: 18px; --dash-border: 1px;
+  --track-height: calc(var(--dash-slot) + var(--dash-border) * 2);
+  --circ-size: calc(var(--track-height) * 1.1);
+  display: inline-flex; align-items: center; width: calc(var(--dash-slot) * 3 + var(--dash-border) * 2);
+  border-radius: .75rem; cursor: pointer; background-color: rgba(21, 18, 47, .35);
+  border: 1px solid transparent; position: relative;
 }
-.mode-btn { width: 32px; height: 32px; border-radius: 50%; display: grid; place-items: center; color: rgba(255, 255, 255, 0.9); transition: all .25s ease; }
-.mode-btn svg { width: 17px; height: 17px; }
-.mode-btn:hover { color: #fff; }
-.mode-btn.active {
-  width: 40px; height: 40px; margin: -2px 0; background: var(--primary-2); color: #fff;
-  box-shadow: 0 0 0 4px rgba(150, 140, 255, 0.25), 0 0 22px var(--glow);
+.dash-mode::after {
+  content: ""; background: #6C37ED; z-index: 5; left: 0; height: var(--circ-size); width: var(--circ-size);
+  position: absolute; top: calc((100% - var(--circ-size)) / 2); border-radius: 50%;
+  transition: 175ms ease-in-out; translate: calc(var(--dash-slot) * 1.5 - var(--circ-size) / 2);
 }
-.mode-caption {
-  position: absolute; top: calc(100% + 8px); left: 0; right: 0; text-align: center;
-  font-size: 13px; font-weight: 700; color: rgba(255, 255, 255, 0.9); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.4);
-  font-family: 'Tajawal', sans-serif; pointer-events: none;
+.dash-mode:active::after { transform: scale(1.15); }
+body[data-view="ambient"] .dash-mode::after { translate: calc(var(--dash-slot) * .5 - var(--circ-size) / 2); }
+body[data-view="home"] .dash-mode::after { translate: calc(var(--dash-slot) * 1.5 - var(--circ-size) / 2); }
+body[data-view="focus"] .dash-mode::after { translate: calc(var(--dash-slot) * 2.5 - var(--circ-size) / 2); }
+.dash-mode .mode-btn {
+  position: relative; z-index: 10; flex: 0 0 var(--dash-slot); width: var(--dash-slot); height: var(--dash-slot);
+  padding: calc((var(--dash-slot) - var(--dash-icon)) / 2); display: block; background: none; border: 0; color: #fff; cursor: pointer;
 }
+.dash-mode .mode-btn svg { width: var(--dash-icon); height: var(--dash-icon); display: block; color: #fff; }
+.dash-mode .mode-btn:focus { outline: 0; }
+.dash-mode .caption {
+  position: absolute; bottom: -1.75rem; left: 0; width: 100%; font-family: 'Inter', system-ui, sans-serif;
+  font-weight: 600; letter-spacing: -0.045rem; text-align: center; font-size: .875rem; color: #fff; pointer-events: none;
+}
+.dock-right { gap: 0; }
+.dock-right > * + * { margin-left: .5rem; }
 
 /* ---------- Music / sounds popover ---------- */
 .music-panel {
@@ -253,8 +266,8 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
 .theme-card.active .theme-preview-box { border-color: #fff; }
 .theme-preview-img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .theme-badge-animated { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; align-items: center; gap: 4px; background: var(--primary-2); padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; }
-.theme-info-box { padding: 7px 2px 0; }
-.theme-name { font-size: 13px; font-weight: 600; direction: ltr; text-align: right; }
+.theme-info-box { padding: 7px 2px 0; text-align: center; }
+.theme-name { font-size: 13px; font-weight: 600; direction: ltr; text-align: center; }
 .theme-category { display: none; }
 
 /* Alert sounds */
@@ -294,11 +307,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
 @media (orientation: portrait) and (min-width: 761px) {
   .settings-drawer { width: 100vw; }
 }
-.dock-btn.playing-sound:not(.active) { box-shadow: inset 0 0 0 1.5px var(--primary-2); color: #fff; }
+.dash-button.playing-sound:not(.active) { box-shadow: inset 0 0 0 1.5px var(--primary-2); color: #fff; }
 
 /* Theme library: saved badge + loading state */
 .theme-saved-badge { position: absolute; bottom: 8px; left: 8px; z-index: 2; width: 22px; height: 22px; border-radius: 50%; display: none; place-items: center; background: #5146D8; box-shadow: 0 2px 8px rgba(0,0,0,.35); }
-.theme-card.saved .theme-saved-badge { display: grid; }
+.theme-card.active .theme-saved-badge { display: grid; }
 .theme-loading { position: absolute; inset: 0; z-index: 3; display: none; place-items: center; background: rgba(0,0,0,.45); }
 .theme-card.loading .theme-loading { display: grid; }
 .theme-spinner { width: 28px; height: 28px; border-radius: 50%; border: 3px solid rgba(255,255,255,.3); border-top-color: #fff; animation: themeSpin .8s linear infinite; }

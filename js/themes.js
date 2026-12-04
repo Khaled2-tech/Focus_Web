@@ -6,8 +6,39 @@
    - Only the most recent MAX_SAVED themes are kept (older ones are removed)
    ============================================================ */
 
-const THEMES_CACHE = 'focus-themes-cache';
 const MAX_SAVED = 6;
+// Where theme files live. On the GitHub Pages preview this is the same folder.
+// On http://Focus.Local (phone server) the files aren't inside the app, so when the
+// local copy is missing the tablet downloads from the Focus_Web repo (needs internet once).
+const REMOTE_THEMES = 'https://khaled2-tech.github.io/Focus_Web/themes/';
+
+/* Small IndexedDB store: works on https AND on http://Focus.Local (Cache API doesn't). */
+const ThemeStore = {
+  db: null,
+  open() {
+    if (this.db) return Promise.resolve(this.db);
+    return new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('no indexedDB'));
+      const req = indexedDB.open('focus-themes', 1);
+      req.onupgradeneeded = () => req.result.createObjectStore('media');
+      req.onsuccess = () => { this.db = req.result; resolve(this.db); };
+      req.onerror = () => reject(req.error);
+    });
+  },
+  async run(mode, fn) {
+    const db = await this.open();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction('media', mode);
+      const r = fn(tx.objectStore('media'));
+      tx.oncomplete = () => resolve(r && r.result);
+      tx.onerror = () => reject(tx.error);
+    });
+  },
+  get(id) { return this.run('readonly', (s) => s.get(id)); },
+  put(id, blob) { return this.run('readwrite', (s) => s.put(blob, id)); },
+  del(id) { return this.run('readwrite', (s) => s.delete(id)); },
+  keys() { return this.run('readonly', (s) => s.getAllKeys()); }
+};
 
 class FocusThemes {
   constructor() {
@@ -17,6 +48,7 @@ class FocusThemes {
     this.saved = this.readSaved();
     this.objectUrl = null;
     this.loadToken = 0;
+    this.downloads = {}; // id -> Promise (keeps running when the tab is hidden)
 
     this.gridEl = document.getElementById('themes-grid');
     this.filterChips = document.querySelectorAll('.filter-chip');
@@ -28,6 +60,14 @@ class FocusThemes {
   }
 
   async init() {
+    // Resume an interrupted download when the user comes back to the tab / gets online
+    const resume = () => {
+      const pending = localStorage.getItem('pending_theme_id');
+      if (document.visibilityState === 'visible' && pending && !this.downloads[pending]) this.applyThemeById(pending);
+    };
+    document.addEventListener('visibilitychange', resume);
+    window.addEventListener('online', resume);
+    if ('caches' in window) caches.delete('focus-themes-cache').catch(() => {}); // old storage
     this.setupFilters();
     await this.loadThemesManifest();
     await this.syncSavedWithCache();
@@ -44,21 +84,11 @@ class FocusThemes {
   writeSaved() { localStorage.setItem('saved_theme_ids', JSON.stringify(this.saved)); }
 
   async syncSavedWithCache() {
-    if (!('caches' in window)) return;
     try {
-      const cache = await caches.open(THEMES_CACHE);
-      const keep = [];
-      for (const id of this.saved) {
-        const t = this.themes.find((x) => x.id === id);
-        if (t && await cache.match(this.fullUrl(t))) keep.push(id);
-      }
-      this.saved = keep;
+      const keys = await ThemeStore.keys();
+      this.saved = this.saved.filter((id) => keys.includes(id));
+      for (const k of keys) if (!this.saved.includes(k)) this.saved.push(k);
       this.writeSaved();
-      // Remove anything in the cache the user didn't pick (e.g. files auto-saved by older versions)
-      const allowed = new Set(keep.map((id) => new URL(this.fullUrl(this.themes.find((x) => x.id === id)), location.href).href));
-      for (const req of await cache.keys()) {
-        if (!allowed.has(req.url)) await cache.delete(req);
-      }
     } catch (e) {}
   }
 
@@ -111,8 +141,8 @@ class FocusThemes {
       card.innerHTML = `
         <div class="theme-preview-box">
           ${badge}
-          <img class="theme-preview-img" src="${this.thumbUrl(t)}" alt="${t.name}" loading="lazy" decoding="async">
-          <div class="theme-saved-badge" title="محفوظة للعمل دون إنترنت">
+          <img class="theme-preview-img" src="${this.thumbUrl(t)}" alt="${t.name}" loading="lazy" decoding="async" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='${REMOTE_THEMES}thumbs/'+this.src.split('/thumbs/')[1]}">
+          <div class="theme-saved-badge" title="الخلفية الحالية">
             <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
           </div>
           <div class="theme-loading"><span class="theme-spinner"></span></div>
@@ -133,20 +163,38 @@ class FocusThemes {
 
   cardFor(id) { return this.gridEl ? this.gridEl.querySelector(`.theme-card[data-id="${CSS.escape(id)}"]`) : null; }
 
-  /* ---------- download on demand + browser cache ---------- */
-  async getMedia(theme) {
-    const url = this.fullUrl(theme);
-    if (!('caches' in window)) return url; // no Cache API: use the network URL directly
-    const cache = await caches.open(THEMES_CACHE);
-    let res = await cache.match(url);
-    if (!res) {
-      const net = await fetch(url);
-      if (!net.ok) throw new Error('HTTP ' + net.status);
-      await cache.put(url, net.clone());
-      res = net;
-    }
-    const blob = await res.blob();
-    return URL.createObjectURL(blob);
+  /* ---------- download on demand + browser storage ---------- */
+  async fetchFile(theme) {
+    const local = this.fullUrl(theme);
+    try {
+      const r = await fetch(local);
+      if (r.ok && !(r.headers.get('content-type') || '').includes('text/html')) return await r.blob();
+    } catch (e) {}
+    const r = await fetch(REMOTE_THEMES + encodeURIComponent(theme.filename));
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return await r.blob();
+  }
+
+  // Returns an object URL. One download per theme at a time; it keeps going in the
+  // background if the user switches tab/app, and is saved as soon as it finishes.
+  getMedia(theme) {
+    if (this.downloads[theme.id]) return this.downloads[theme.id];
+    const job = (async () => {
+      let blob = null;
+      try { blob = await ThemeStore.get(theme.id); } catch (e) {}
+      if (!blob) {
+        localStorage.setItem('pending_theme_id', theme.id);
+        blob = await this.fetchFile(theme);
+        try { await ThemeStore.put(theme.id, blob); await this.rememberSaved(theme.id); } catch (e) { console.warn('Could not store theme', e); }
+      } else {
+        this.rememberSaved(theme.id);
+      }
+      if (localStorage.getItem('pending_theme_id') === theme.id) localStorage.removeItem('pending_theme_id');
+      return URL.createObjectURL(blob);
+    })();
+    this.downloads[theme.id] = job;
+    job.finally(() => { delete this.downloads[theme.id]; });
+    return job;
   }
 
   async rememberSaved(id) {
@@ -154,17 +202,10 @@ class FocusThemes {
     const extra = this.saved.slice(MAX_SAVED);
     this.saved = this.saved.slice(0, MAX_SAVED);
     this.writeSaved();
-    if (extra.length && 'caches' in window) {
-      const cache = await caches.open(THEMES_CACHE);
-      for (const oldId of extra) {
-        const t = this.themes.find((x) => x.id === oldId);
-        if (t) await cache.delete(this.fullUrl(t));
-        const c = this.cardFor(oldId);
-        if (c) c.classList.remove('saved');
-      }
+    for (const oldId of extra) {
+      if (oldId === this.currentThemeId) continue;
+      try { await ThemeStore.del(oldId); } catch (e) {}
     }
-    const card = this.cardFor(id);
-    if (card) card.classList.add('saved');
   }
 
   async applyTheme(theme) {
@@ -188,10 +229,10 @@ class FocusThemes {
       return;
     }
     if (card) card.classList.remove('loading');
-    if (token !== this.loadToken) { if (src.startsWith('blob:')) URL.revokeObjectURL(src); return; }
+    if (token !== this.loadToken) { URL.revokeObjectURL(src); return; }
 
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
-    this.objectUrl = src.startsWith('blob:') ? src : null;
+    this.objectUrl = src;
 
     this.currentThemeId = theme.id;
     localStorage.setItem('active_theme_id', theme.id);
@@ -199,7 +240,6 @@ class FocusThemes {
 
     this.setBackground(theme, src);
     this.updatePreview(theme, src, false);
-    if ('caches' in window) this.rememberSaved(theme.id);
 
     if (window.focusWS) window.focusWS.send('THEME_CHANGED', { themeId: theme.id, name: theme.name });
   }
