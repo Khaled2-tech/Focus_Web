@@ -1,9 +1,10 @@
-const CACHE_NAME = 'focus-web-v2';
+const CACHE_NAME = 'focus-web-v3';
 const THEMES_CACHE = 'focus-themes-cache';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './css/style.css',
+  './fonts/fonts.css',
   './js/app.js',
   './js/timer.js',
   './js/websocket.js',

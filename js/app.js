@@ -1,54 +1,22 @@
 /* ============================================================
-   Focus — Main Application Controller
-   Coordinates navigation, sidebar toggling, settings persistence,
-   and Service Worker lifecycle.
+   Focus — App controller (Flocus-style shell)
+   Modes (Home / Focus / Ambient), music popover, settings
+   drawer, fullscreen, clock, quotes and preferences.
    ============================================================ */
 
+const FOCUS_QUOTES = [
+  '«ساعة تركيز واحدة تهزم يومًا من التشتت»',
+  '«ابدأ صغيرًا، لكن ابدأ الآن»',
+  '«الهدوء وقودُ الإنجاز»',
+  '«اليوم صفحة جديدة»',
+  '«خطوة اليوم تصنع فرق الغد»',
+  '«ركّز على التقدّم لا على الكمال»',
+  '«الانضباط جسرٌ بين الأهداف والإنجاز»'
+];
+
+const MODE_CAPTIONS = { home: 'Home', focus: 'Focus', ambient: 'Ambient' };
+
 document.addEventListener('DOMContentLoaded', () => {
-  // Navigation elements
-  const navItems = document.querySelectorAll('.nav-item');
-  const views = document.querySelectorAll('.view-container');
-  const sidebar = document.getElementById('sidebar');
-  const toggleSidebarBtn = document.getElementById('toggle-sidebar-btn');
-  const mobileToggleBtn = document.getElementById('mobile-sidebar-toggle');
-  const closeSidebarMobileBtn = document.getElementById('close-sidebar-mobile-btn');
-  const sidebarOverlay = document.getElementById('sidebar-overlay');
-  const fullscreenBtn = document.getElementById('btn-fullscreen');
-
-  function openMobileSidebar() {
-    if (sidebar) sidebar.classList.add('mobile-open');
-    if (sidebarOverlay) sidebarOverlay.classList.add('active');
-  }
-
-  function closeMobileSidebar() {
-    if (sidebar) sidebar.classList.remove('mobile-open');
-    if (sidebarOverlay) sidebarOverlay.classList.remove('active');
-  }
-
-  if (mobileToggleBtn) {
-    mobileToggleBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (sidebar && sidebar.classList.contains('mobile-open')) {
-        closeMobileSidebar();
-      } else {
-        openMobileSidebar();
-      }
-    });
-  }
-
-  if (closeSidebarMobileBtn) {
-    closeSidebarMobileBtn.addEventListener('click', (e) => {
-      e.stopPropagation();
-      closeMobileSidebar();
-    });
-  }
-
-  if (sidebarOverlay) {
-    sidebarOverlay.addEventListener('click', closeMobileSidebar);
-  }
-
-  // Initialize Core Engines
-  // Each engine starts independently so one failure never blocks navigation
   const safeInit = (name, factory) => {
     try { window[name] = factory(); }
     catch (err) { console.error(`Failed to start ${name}:`, err); }
@@ -60,124 +28,209 @@ document.addEventListener('DOMContentLoaded', () => {
   safeInit('focusStats', () => new FocusStats());
   safeInit('focusTimeline', () => new FocusTimeline());
 
-  // View Navigation
-  navItems.forEach((item) => {
-    item.addEventListener('click', (e) => {
-      e.preventDefault();
-      const targetView = item.dataset.view;
-
-      navItems.forEach((n) => n.classList.remove('active'));
-      item.classList.add('active');
-
-      views.forEach((v) => {
-        if (v.id === `view-${targetView}`) {
-          v.classList.add('active');
-        } else {
-          v.classList.remove('active');
-        }
-      });
-
-      // Redraw stats chart if switching to stats view
-      if (targetView === 'stats' && window.focusStats) {
-        setTimeout(() => window.focusStats.drawChart(), 100);
-      }
-
-      // Close mobile/portrait drawer when navigating
-      if (window.innerWidth <= 900 || window.matchMedia('(orientation: portrait)').matches) {
-        closeMobileSidebar();
-      }
-    });
-  });
-
-  // Sidebar Collapse Toggle
-  if (toggleSidebarBtn && sidebar) {
-    toggleSidebarBtn.addEventListener('click', () => {
-      sidebar.classList.toggle('collapsed');
-      localStorage.setItem('sidebar_collapsed', sidebar.classList.contains('collapsed') ? 'true' : 'false');
-    });
-
-    if (localStorage.getItem('sidebar_collapsed') === 'true') {
-      sidebar.classList.add('collapsed');
-    }
-  }
-
-  // Fullscreen Toggle
-  if (fullscreenBtn) {
-    fullscreenBtn.addEventListener('click', () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen().catch(() => {});
-      } else {
-        if (document.exitFullscreen) document.exitFullscreen();
-      }
-    });
-  }
-
-  // Settings Management
+  initModes();
+  initClock();
+  initQuote();
+  initMusicPanel();
+  initSettingsDrawer();
+  initFullscreen();
   initSettings();
+  initAlertSounds();
+  initKeyboard();
 
-  // Register Service Worker for Offline PWA
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
-      navigator.serviceWorker.register('sw.js').then((reg) => {
-        console.log('Service Worker registered successfully:', reg.scope);
-      }).catch((err) => {
-        console.log('Service Worker registration skipped:', err);
-      });
+      navigator.serviceWorker.register('sw.js').catch(() => {});
     });
   }
 });
 
+/* ---------- Home / Focus / Ambient ---------- */
+function setView(view) {
+  if (!MODE_CAPTIONS[view]) view = 'home';
+  document.body.dataset.view = view;
+  document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b.dataset.view === view));
+  const cap = document.getElementById('mode-caption');
+  if (cap) cap.textContent = MODE_CAPTIONS[view];
+  localStorage.setItem('view_mode', view);
+}
+
+function initModes() {
+  document.querySelectorAll('.mode-btn').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+  setView(localStorage.getItem('view_mode') || 'home');
+}
+
+/* ---------- Clock & greeting ---------- */
+function initClock() {
+  const clock = document.getElementById('home-clock');
+  const update = () => {
+    const d = new Date();
+    let h = d.getHours() % 12; if (h === 0) h = 12;
+    const text = `${h}:${String(d.getMinutes()).padStart(2, '0')}`;
+    if (clock) clock.textContent = text;
+    document.querySelectorAll('[data-preview-clock]').forEach((el) => { el.textContent = text; });
+  };
+  update();
+  setInterval(update, 1000);
+}
+
+function initQuote() {
+  const el = document.getElementById('quote');
+  if (el) el.textContent = FOCUS_QUOTES[Math.floor(Math.random() * FOCUS_QUOTES.length)];
+}
+
+/* ---------- Music popover ---------- */
+function initMusicPanel() {
+  const btn = document.getElementById('btn-music');
+  const panel = document.getElementById('music-panel');
+  if (!btn || !panel) return;
+  const set = (open) => {
+    panel.classList.toggle('open', open);
+    panel.setAttribute('aria-hidden', String(!open));
+    btn.classList.toggle('active', open);
+  };
+  btn.addEventListener('click', (e) => { e.stopPropagation(); set(!panel.classList.contains('open')); });
+  panel.addEventListener('click', (e) => e.stopPropagation());
+  document.addEventListener('click', () => set(false));
+  window.closeMusicPanel = () => set(false);
+}
+
+/* ---------- Settings drawer ---------- */
+function initSettingsDrawer() {
+  const drawer = document.getElementById('settings-drawer');
+  const backdrop = document.getElementById('settings-backdrop');
+  const openBtn = document.getElementById('btn-settings');
+  const closeBtn = document.getElementById('btn-close-settings');
+  if (!drawer) return;
+
+  const set = (open) => {
+    drawer.classList.toggle('open', open);
+    backdrop.classList.toggle('open', open);
+    drawer.setAttribute('aria-hidden', String(!open));
+    if (openBtn) openBtn.classList.toggle('active', open);
+    if (open) {
+      if (window.closeMusicPanel) window.closeMusicPanel();
+      const current = drawer.querySelector('.settings-nav-item.active');
+      if (current && current.dataset.section === 'stats' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 350);
+    }
+  };
+  window.toggleSettings = (open) => set(open === undefined ? !drawer.classList.contains('open') : open);
+
+  if (openBtn) openBtn.addEventListener('click', (e) => { e.stopPropagation(); window.toggleSettings(); });
+  if (closeBtn) closeBtn.addEventListener('click', () => set(false));
+  if (backdrop) backdrop.addEventListener('click', () => set(false));
+
+  const items = drawer.querySelectorAll('.settings-nav-item');
+  const sections = drawer.querySelectorAll('.settings-section');
+  const show = (name) => {
+    items.forEach((i) => i.classList.toggle('active', i.dataset.section === name));
+    sections.forEach((s) => s.classList.toggle('active', s.dataset.section === name));
+    localStorage.setItem('settings_section', name);
+    const content = drawer.querySelector('.settings-content');
+    if (content) content.scrollTop = 0;
+    if (name === 'stats' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 60);
+  };
+  items.forEach((i) => i.addEventListener('click', () => show(i.dataset.section)));
+  show(localStorage.getItem('settings_section') || 'timeline');
+}
+
+/* ---------- Fullscreen ---------- */
+function initFullscreen() {
+  const btn = document.getElementById('btn-fullscreen');
+  const icon = document.getElementById('fs-icon');
+  if (!btn) return;
+  const EXPAND = '<polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" x2="14" y1="3" y2="10"/><line x1="3" x2="10" y1="21" y2="14"/>';
+  const SHRINK = '<polyline points="4 14 10 14 10 20"/><polyline points="20 10 14 10 14 4"/><line x1="14" x2="21" y1="10" y2="3"/><line x1="3" x2="10" y1="21" y2="14"/>';
+  btn.addEventListener('click', () => {
+    const el = document.documentElement;
+    if (!document.fullscreenElement && !document.webkitFullscreenElement) {
+      (el.requestFullscreen || el.webkitRequestFullscreen).call(el).catch?.(() => {});
+    } else {
+      (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    }
+  });
+  const sync = () => {
+    const fs = !!(document.fullscreenElement || document.webkitFullscreenElement);
+    if (icon) icon.innerHTML = fs ? SHRINK : EXPAND;
+    btn.title = fs ? 'الخروج من ملء الشاشة' : 'ملء الشاشة';
+  };
+  document.addEventListener('fullscreenchange', sync);
+  document.addEventListener('webkitfullscreenchange', sync);
+}
+
+/* ---------- Keyboard ---------- */
+function initKeyboard() {
+  document.addEventListener('keydown', (e) => {
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.key === 'Escape') {
+      if (window.toggleSettings) window.toggleSettings(false);
+      if (window.closeMusicPanel) window.closeMusicPanel();
+    } else if (e.code === 'Space' && document.body.dataset.view !== 'home' && window.focusTimer) {
+      e.preventDefault();
+      window.focusTimer.togglePlayPause();
+    }
+  });
+}
+
+/* ---------- Alert sounds ---------- */
+function initAlertSounds() {
+  const opts = document.querySelectorAll('.alert-option');
+  const vol = document.getElementById('alert-volume');
+  const test = document.getElementById('btn-test-alert');
+  const current = localStorage.getItem('alert_sound') || 'chord';
+  opts.forEach((o) => {
+    o.classList.toggle('active', o.dataset.alert === current);
+    o.addEventListener('click', () => {
+      localStorage.setItem('alert_sound', o.dataset.alert);
+      opts.forEach((x) => x.classList.toggle('active', x === o));
+      if (window.focusTimer) window.focusTimer.playChime(o.dataset.alert);
+    });
+  });
+  if (vol) {
+    vol.value = localStorage.getItem('alert_volume') || '70';
+    vol.addEventListener('change', () => localStorage.setItem('alert_volume', vol.value));
+  }
+  if (test) test.addEventListener('click', () => window.focusTimer && window.focusTimer.playChime());
+}
+
+/* ---------- Timer & connection settings ---------- */
 function initSettings() {
-  const inputFocus = document.getElementById('setting-focus-duration');
-  const inputShort = document.getElementById('setting-short-break');
-  const inputLong = document.getElementById('setting-long-break');
-  const switchFreeMode = document.getElementById('setting-free-mode');
-  const inputWsUrl = document.getElementById('setting-ws-url');
-  const btnReconnectWs = document.getElementById('btn-reconnect-ws');
-
-  // Populate stored values
-  if (inputFocus) inputFocus.value = localStorage.getItem('focus_duration') || '25';
-  if (inputShort) inputShort.value = localStorage.getItem('short_break_duration') || '5';
-  if (inputLong) inputLong.value = localStorage.getItem('long_break_duration') || '15';
-  if (switchFreeMode) switchFreeMode.checked = localStorage.getItem('focus_mode') === 'free';
-  if (inputWsUrl) inputWsUrl.value = localStorage.getItem('ws_server_url') || 'ws://Focus.Local:8080';
-
-  // Listeners
-  if (inputFocus) {
-    inputFocus.addEventListener('change', (e) => {
-      localStorage.setItem('focus_duration', e.target.value);
-      if (window.focusTimer && window.focusTimer.mode === 'focus') window.focusTimer.loadSettings();
+  const bindNumber = (id, key, fallback, modes) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.value = localStorage.getItem(key) || fallback;
+    el.addEventListener('change', () => {
+      const v = Math.max(1, parseInt(el.value, 10) || parseInt(fallback, 10));
+      el.value = v;
+      localStorage.setItem(key, String(v));
+      const t = window.focusTimer;
+      if (t && modes.includes(t.mode) && t.state !== 'running') t.loadSettings();
+      else if (t) {
+        t.focusDuration = parseInt(localStorage.getItem('focus_duration') || '25', 10);
+        t.shortBreakDuration = parseInt(localStorage.getItem('short_break_duration') || '5', 10);
+        t.longBreakDuration = parseInt(localStorage.getItem('long_break_duration') || '15', 10);
+      }
     });
-  }
+  };
+  bindNumber('setting-focus-duration', 'focus_duration', '25', ['focus']);
+  bindNumber('setting-short-break', 'short_break_duration', '5', ['short_break']);
+  bindNumber('setting-long-break', 'long_break_duration', '15', ['long_break']);
 
-  if (inputShort) {
-    inputShort.addEventListener('change', (e) => {
-      localStorage.setItem('short_break_duration', e.target.value);
-      if (window.focusTimer && window.focusTimer.mode === 'short_break') window.focusTimer.loadSettings();
-    });
-  }
-
-  if (inputLong) {
-    inputLong.addEventListener('change', (e) => {
-      localStorage.setItem('long_break_duration', e.target.value);
-      if (window.focusTimer && window.focusTimer.mode === 'long_break') window.focusTimer.loadSettings();
-    });
-  }
-
-  if (switchFreeMode) {
-    switchFreeMode.addEventListener('change', (e) => {
-      const mode = e.target.checked ? 'free' : 'pomodoro';
-      localStorage.setItem('focus_mode', mode);
+  const free = document.getElementById('setting-free-mode');
+  if (free) {
+    free.checked = localStorage.getItem('focus_mode') === 'free';
+    free.addEventListener('change', () => {
+      localStorage.setItem('focus_mode', free.checked ? 'free' : 'pomodoro');
       if (window.focusTimer) window.focusTimer.loadSettings();
     });
   }
 
-  if (btnReconnectWs && inputWsUrl) {
-    btnReconnectWs.addEventListener('click', () => {
-      const newUrl = inputWsUrl.value.trim();
-      if (window.focusWS) {
-        window.focusWS.connect(newUrl);
-      }
+  const ws = document.getElementById('setting-ws-url');
+  const reconnect = document.getElementById('btn-reconnect-ws');
+  if (ws && window.focusWS) ws.value = window.focusWS.url;
+  if (reconnect && ws) {
+    reconnect.addEventListener('click', () => {
+      if (window.focusWS) window.focusWS.connect(ws.value.trim());
     });
   }
 }

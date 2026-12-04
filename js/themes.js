@@ -73,8 +73,8 @@ class FocusThemes {
              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
              متحرك
            </div>
-           <video class="theme-preview-img" muted loop onmouseover="this.play()" onmouseout="this.pause()">
-             <source src="${fileUrl}" type="video/mp4">
+           <video class="theme-preview-img" muted loop playsinline preload="metadata" onmouseover="this.play()" onmouseout="this.pause()">
+             <source src="${fileUrl}#t=1" type="video/mp4">
            </video>`
         : `<img class="theme-preview-img" src="${fileUrl}" alt="${t.name}" loading="lazy">`;
 
@@ -117,6 +117,7 @@ class FocusThemes {
     });
 
     const fileUrl = `themes/${encodeURIComponent(theme.filename)}`;
+    this.updatePreview(theme, fileUrl);
 
     if (theme.type === 'video') {
       if (this.bgImage) this.bgImage.style.display = 'none';
@@ -146,6 +147,29 @@ class FocusThemes {
     // Broadcast change
     if (window.focusWS) {
       window.focusWS.send('THEME_CHANGED', { themeId: theme.id, name: theme.name });
+    }
+  }
+
+  updatePreview(theme, fileUrl) {
+    const img = document.getElementById('theme-preview-img');
+    const name = document.getElementById('theme-preview-name');
+    const box = document.getElementById('theme-preview');
+    if (name) name.textContent = theme.name;
+    if (!box) return;
+    let vid = box.querySelector('video');
+    if (theme.type === 'video') {
+      if (img) img.style.display = 'none';
+      if (!vid) {
+        vid = document.createElement('video');
+        vid.muted = true; vid.loop = true; vid.playsInline = true; vid.autoplay = true;
+        vid.style.cssText = 'width:100%;height:100%;object-fit:cover;';
+        box.insertBefore(vid, box.firstChild);
+      }
+      vid.src = fileUrl;
+      vid.play().catch(() => {});
+    } else {
+      if (vid) vid.remove();
+      if (img) { img.style.display = 'block'; img.src = fileUrl; }
     }
   }
 

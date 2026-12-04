@@ -63,7 +63,7 @@ class FocusTimeline {
 
     this.entries.forEach((item) => {
       const card = document.createElement('div');
-      card.className = 'timeline-card';
+      card.className = (item.mode === 'focus' || item.mode === 'free') ? 'timeline-card' : 'timeline-card break';
 
       const dateObj = new Date(item.timestamp);
       const timeStr = dateObj.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' });
