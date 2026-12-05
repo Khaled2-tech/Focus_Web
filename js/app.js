@@ -1,18 +1,9 @@
 /* ============================================================
    Focus — App controller (Flocus-style shell)
    Modes (Home / Focus / Ambient), music popover, settings
-   drawer, fullscreen, clock, quotes and preferences.
+   drawer, fullscreen, clock and preferences.
    ============================================================ */
 
-const FOCUS_QUOTES = [
-  '«ساعة تركيز واحدة تهزم يومًا من التشتت»',
-  '«ابدأ صغيرًا، لكن ابدأ الآن»',
-  '«الهدوء وقودُ الإنجاز»',
-  '«اليوم صفحة جديدة»',
-  '«خطوة اليوم تصنع فرق الغد»',
-  '«ركّز على التقدّم لا على الكمال»',
-  '«الانضباط جسرٌ بين الأهداف والإنجاز»'
-];
 
 const MODE_CAPTIONS = { home: 'Home', focus: 'Focus', ambient: 'Ambient' };
 
@@ -27,10 +18,10 @@ document.addEventListener('DOMContentLoaded', () => {
   safeInit('focusAmbience', () => new FocusAmbience());
   safeInit('focusStats', () => new FocusStats());
   safeInit('focusTimeline', () => new FocusTimeline());
+  safeInit('focusQuotes', () => new FocusQuotes());
 
   initModes();
   initClock();
-  initQuote();
   initMusicPanel();
   initSettingsDrawer();
   initFullscreen();
@@ -72,11 +63,6 @@ function initClock() {
   };
   update();
   setInterval(update, 1000);
-}
-
-function initQuote() {
-  const el = document.getElementById('quote');
-  if (el) el.textContent = FOCUS_QUOTES[Math.floor(Math.random() * FOCUS_QUOTES.length)];
 }
 
 /* ---------- Music popover ---------- */
@@ -149,7 +135,8 @@ function initSettingsDrawer() {
     show(i.dataset.section);
     if (window.innerWidth < 768) setNav(false, false);   // like Flocus on small screens
   }));
-  show(localStorage.getItem('settings_section') || 'timeline');
+  const saved = localStorage.getItem('settings_section');
+  show(saved && drawer.querySelector(`.settings-section[data-section="${saved}"]`) ? saved : 'themes');
 }
 
 /* ---------- Fullscreen ---------- */

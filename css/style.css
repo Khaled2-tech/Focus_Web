@@ -473,3 +473,13 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
 .alert-name { direction: ltr; font-size: 13px; }
 .settings-buttons { background: var(--drawer-nav); }
 .settings-drawer.nav-collapsed .settings-buttons { background: transparent; }
+
+/* ===== Quotes (Flocus text-quote) ===== */
+.top-quote { quotes: "«" "»"; transition: opacity .25s ease; opacity: 0; }
+.top-quote.show { opacity: 1; }
+body[data-view="ambient"] .top-quote.show { opacity: 0; }
+.top-quote .content::before { content: open-quote; }
+.top-quote .content::after { content: close-quote; }
+.select-input { min-width: 190px; max-width: 100%; padding: 9px 14px 9px 36px; border-radius: 10px; border: 1px solid rgba(255, 255, 255, 0.12); background: rgba(255, 255, 255, 0.06) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%23fff' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E") no-repeat left 12px center / 12px; color: #fff; font: inherit; font-size: 15px; appearance: none; -webkit-appearance: none; cursor: pointer; }
+.select-input:focus { outline: none; border-color: #5146D8; }
+.select-input option { background: #1a1830; color: #fff; }

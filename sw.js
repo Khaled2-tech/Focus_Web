@@ -1,4 +1,4 @@
-const CACHE_NAME = 'focus-web-v7';
+const CACHE_NAME = 'focus-web-v8';
 const SOUNDS_CACHE = 'focus-sounds-cache';
 const THEMES_CACHE = 'focus-themes-cache';
 const THUMBS_CACHE = 'focus-thumbs-cache';
@@ -14,6 +14,7 @@ const STATIC_ASSETS = [
   './js/ambience.js',
   './js/stats.js',
   './js/timeline.js',
+  './js/quotes.js',
   './themes/themes.json'
 ];
 
