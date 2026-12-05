@@ -1,206 +1,225 @@
 /* ============================================================
-   Focus — Ambient sounds (Web Audio, 100% offline)
-   Rendered as Flocus-style emoji tiles in the music popover
-   and in Settings → الأجواء. Both grids share one engine.
+   Focus — Ambient sounds
+   - The 13 real recordings from the Android app (res/raw), same files
+   - Emoji icons are the exact ones Flocus uses for each sound
+   - Seamless looping (Web Audio buffers) for the whole study session
+   - Starts with the study session, stops on pause / break, and is
+     silenced right BEFORE the end-of-session alert sound
+   - Selection + volumes are remembered after refresh / reopen
    ============================================================ */
 
 const AMBIENT_SOUNDS = [
-  { id: 'rain',   name: 'مطر',          emoji: '☔', noise: 'pink',  filter: 'lowpass',  freq: 900,  q: 0.7 },
-  { id: 'heavy',  name: 'مطر غزير',     emoji: '🌧️', noise: 'white', filter: 'lowpass',  freq: 2200, q: 0.5, gain: 0.6 },
-  { id: 'ocean',  name: 'محيط',         emoji: '🌊', noise: 'pink',  filter: 'lowpass',  freq: 500,  q: 0.7, lfo: { rate: 0.11, depth: 320 } },
-  { id: 'fire',   name: 'مدفأة',        emoji: '🔥', noise: 'brown', filter: 'bandpass', freq: 450,  q: 1.6, crackle: true },
-  { id: 'wind',   name: 'رياح',         emoji: '🌬️', noise: 'pink',  filter: 'bandpass', freq: 600,  q: 2.5, lfo: { rate: 0.07, depth: 380 } },
-  { id: 'stream', name: 'جدول ماء',     emoji: '💧', noise: 'white', filter: 'bandpass', freq: 2400, q: 0.9, gain: 0.45, lfo: { rate: 0.9, depth: 500 } },
-  { id: 'white',  name: 'ضوضاء بيضاء',  emoji: '🤍', noise: 'white', gain: 0.35 },
-  { id: 'pink',   name: 'ضوضاء وردية',  emoji: '🩷', noise: 'pink',  gain: 0.6 },
-  { id: 'brown',  name: 'ضوضاء بنية',   emoji: '🤎', noise: 'brown', gain: 0.8 }
+  { id: 'birds_in_the_woods', name: 'Birds in the Woods', emoji: '🐦' },
+  { id: 'campfire',           name: 'Campfire',           emoji: '🪵' },
+  { id: 'exam_hall',          name: 'Exam Hall',          emoji: '🙇' },
+  { id: 'fireplace',          name: 'Fireplace',          emoji: '🔥' },
+  { id: 'heavy_rain',         name: 'Heavy Rain',         emoji: '🌧️' },
+  { id: 'light_rain',         name: 'Light Rain',         emoji: '☔️' },
+  { id: 'light_rain_on_tent', name: 'Light Rain on Tent', emoji: '⛺️' },
+  { id: 'ocean',              name: 'Ocean',              emoji: '🌊' },
+  { id: 'rain',               name: 'Rain',               emoji: '☔️' },
+  { id: 'summer_night',       name: 'Summer Night',       emoji: '🦗' },
+  { id: 'thunderstorm',       name: 'Thunderstorm',       emoji: '⛈️' },
+  { id: 'waterfall',          name: 'Waterfall',          emoji: '🌊' },
+  { id: 'wind',               name: 'Wind',               emoji: '🌬️' }
 ];
+const REMOTE_SOUNDS = 'https://khaled2-tech.github.io/Focus_Web/sounds/';
+const RESET_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 40"><path fill="currentColor" d="M30.32 20.03v.54c0 3.3-1.19 6.09-3.59 8.4-2.4 2.31-5.3 3.46-8.73 3.46s-6.33-1.15-8.73-3.46c-2.4-2.31-3.59-5.1-3.59-8.4 0-3.31 1.16-6.1 3.49-8.41 2.24-2.22 4.98-3.37 8.25-3.45l-2.56 2.47 2.54 2.51 7.1-6.84L17.4 0l-2.55 2.46 2.79 2.69c-2.08.04-4.04.44-5.88 1.2-1.94.8-3.63 1.9-5.09 3.3-1.45 1.4-2.59 3.04-3.42 4.91C2.41 16.42 2 18.43 2 20.57c0 2.14.41 4.15 1.25 6.03.83 1.87 1.97 3.51 3.42 4.91 1.45 1.4 3.15 2.5 5.09 3.3C13.7 35.6 15.79 36 18 36s4.3-.4 6.24-1.2c1.94-.8 3.63-1.9 5.09-3.3 1.45-1.4 2.6-3.04 3.42-4.91.83-1.88 1.25-3.89 1.25-6.03v-.54h-3.68z" style="fill-rule:evenodd;clip-rule:evenodd;"></path></svg>';
 
 class FocusAmbience {
   constructor() {
     this.ctx = null;
     this.master = null;
-    this.buffers = {};
-    this.active = {};
-    this.volumes = JSON.parse(localStorage.getItem('amb_volumes') || '{}');
-    this.focusOnly = localStorage.getItem('amb_focus_only') === 'true';
-    this.timerRunningFocus = false;
+    this.buffers = {};      // id -> AudioBuffer
+    this.loading = {};      // id -> Promise
+    this.nodes = {};        // id -> { src, gain }
+    this.volumes = this.readJSON('amb_volumes', {});
+    this.selected = this.readJSON('amb_selected', []).filter((id) => AMBIENT_SOUNDS.some((s) => s.id === id));
+    this.playing = false;   // is the soundscape audible right now
+    this.holdUntil = 0;     // short silence while the alert sound plays
 
     this.render();
-    this.bindSettings();
-    window.addEventListener('focus:timer', (e) => {
-      const { mode, state } = e.detail || {};
-      this.timerRunningFocus = state === 'running' && (mode === 'focus' || mode === 'free');
-      this.applyGate();
-    });
+    this.bindTimer();
+    this.syncUI();
+    // Browsers only allow audio after a tap: resume as soon as the user touches the page
+    const unlock = () => { if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume(); if (this.playing) this.applyPlayback(); };
+    ['pointerdown', 'keydown', 'touchstart'].forEach((ev) => document.addEventListener(ev, unlock, { passive: true }));
   }
 
+  readJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
+  save() {
+    localStorage.setItem('amb_selected', JSON.stringify(this.selected));
+    localStorage.setItem('amb_volumes', JSON.stringify(this.volumes));
+  }
   vol(id) { return typeof this.volumes[id] === 'number' ? this.volumes[id] : 0.5; }
+  isSelected(id) { return this.selected.includes(id); }
 
+  /* ---------- UI (Flocus soundscape tiles) ---------- */
   render() {
     document.querySelectorAll('[data-sound-grid]').forEach((grid) => {
       grid.innerHTML = '';
       AMBIENT_SOUNDS.forEach((s) => {
         const tile = document.createElement('div');
-        tile.className = 'sound-tile';
+        tile.className = 'sound';
         tile.dataset.sound = s.id;
+        tile.dataset.active = 'false';
         tile.innerHTML = `
-          <div class="sound-emoji">${s.emoji}</div>
-          <div class="sound-name">${s.name}</div>
-          <input class="sound-vol" type="range" min="0" max="100" value="${Math.round(this.vol(s.id) * 100)}" aria-label="مستوى الصوت">`;
-        tile.addEventListener('click', (e) => {
-          if (e.target.classList.contains('sound-vol')) return;
-          this.toggle(s.id);
-        });
-        const slider = tile.querySelector('.sound-vol');
-        slider.addEventListener('click', (e) => e.stopPropagation());
-        slider.addEventListener('input', (e) => this.setVolume(s.id, e.target.value / 100));
+          <button type="button" tabindex="0"><span class="emoji">${s.emoji}</span><span class="name">${s.name}</span></button>
+          <input type="range" min="0" max="1" step="0.05" value="${this.vol(s.id)}" aria-label="${s.name} volume">`;
+        tile.querySelector('button').addEventListener('click', () => this.toggle(s.id));
+        tile.querySelector('input').addEventListener('input', (e) => this.setVolume(s.id, parseFloat(e.target.value)));
         grid.appendChild(tile);
       });
     });
-    document.querySelectorAll('[data-amb-action="stopall"]').forEach((b) => b.addEventListener('click', () => this.stopAll()));
+    document.querySelectorAll('[data-amb-play]').forEach((b) => b.addEventListener('click', () => this.togglePlay()));
+    document.querySelectorAll('[data-amb-reset]').forEach((b) => { b.innerHTML = RESET_SVG; b.addEventListener('click', () => this.clearAll()); });
   }
 
-  bindSettings() {
-    const sw = document.getElementById('setting-amb-focus-only');
-    if (!sw) return;
-    sw.checked = this.focusOnly;
-    sw.addEventListener('change', () => {
-      this.focusOnly = sw.checked;
-      localStorage.setItem('amb_focus_only', String(this.focusOnly));
-      this.applyGate();
+  syncUI() {
+    document.querySelectorAll('.sound[data-sound]').forEach((t) => {
+      const id = t.dataset.sound;
+      t.dataset.active = String(this.isSelected(id));
+      const r = t.querySelector('input');
+      if (r && document.activeElement !== r) r.value = this.vol(id);
     });
-  }
-
-  syncTiles(id) {
-    document.querySelectorAll(`.sound-tile[data-sound="${id}"]`).forEach((t) => {
-      t.classList.toggle('playing', !!this.active[id]);
-      const sl = t.querySelector('.sound-vol');
-      if (sl) sl.value = Math.round(this.vol(id) * 100);
+    const has = this.selected.length > 0;
+    document.querySelectorAll('[data-amb-play]').forEach((b) => {
+      b.classList.toggle('paused', this.playing && has); // Flocus: "paused" class = shows the pause bars
+      b.setAttribute('aria-pressed', String(this.playing && has));
+      b.setAttribute('aria-label', this.playing && has ? 'Pause sounds' : 'Play sounds');
     });
-    const anyOn = Object.keys(this.active).length > 0;
+    document.querySelectorAll('.soundscape').forEach((p) => p.classList.toggle('show-controls', has));
     const musicBtn = document.getElementById('btn-music');
-    if (musicBtn) musicBtn.classList.toggle('playing-sound', anyOn);
+    if (musicBtn) musicBtn.classList.toggle('playing-sound', this.playing && has);
   }
 
-  ensureContext() {
-    if (!this.ctx) {
-      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-      this.master = this.ctx.createGain();
-      this.master.gain.value = 0.9;
-      this.master.connect(this.ctx.destination);
-    }
-    if (this.ctx.state === 'suspended') this.ctx.resume();
-    this.applyGate();
-  }
-
-  applyGate() {
-    if (!this.master) return;
-    const target = this.focusOnly && !this.timerRunningFocus ? 0 : 0.9;
-    this.master.gain.setTargetAtTime(target, this.ctx.currentTime, 0.25);
-  }
-
+  /* ---------- user actions ---------- */
   toggle(id) {
-    this.ensureContext();
-    if (this.active[id]) this.stop(id); else this.start(id);
-    this.syncTiles(id);
+    if (this.isSelected(id)) this.selected = this.selected.filter((x) => x !== id);
+    else this.selected.push(id);
+    this.save();
+    // Picking a sound plays it right away (like Flocus); removing the last one stops everything
+    this.playing = this.selected.length > 0 ? true : false;
+    this.applyPlayback();
+    this.syncUI();
+  }
+
+  togglePlay() {
+    if (!this.selected.length) return;
+    this.playing = !this.playing;
+    this.applyPlayback();
+    this.syncUI();
+  }
+
+  clearAll() {
+    this.selected = [];
+    this.playing = false;
+    this.save();
+    this.applyPlayback();
+    this.syncUI();
   }
 
   setVolume(id, v) {
     this.volumes[id] = v;
-    localStorage.setItem('amb_volumes', JSON.stringify(this.volumes));
-    const node = this.active[id];
-    if (node) node.gain.gain.setTargetAtTime(v * (node.base || 1), this.ctx.currentTime, 0.05);
-    this.syncTiles(id);
+    this.save();
+    const n = this.nodes[id];
+    if (n && this.ctx) n.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   }
 
-  stopAll() {
-    Object.keys(this.active).forEach((id) => { this.stop(id); this.syncTiles(id); });
-  }
-
-  noiseBuffer(type) {
-    if (this.buffers[type]) return this.buffers[type];
-    const len = 4 * this.ctx.sampleRate;
-    const buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
-    const d = buf.getChannelData(0);
-    let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0, last = 0;
-    for (let i = 0; i < len; i++) {
-      const w = Math.random() * 2 - 1;
-      if (type === 'brown') {
-        last = (last + 0.02 * w) / 1.02; d[i] = last * 3.5;
-      } else if (type === 'pink') {
-        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759;
-        b2 = 0.969 * b2 + w * 0.153852;   b3 = 0.8665 * b3 + w * 0.3104856;
-        b4 = 0.55 * b4 + w * 0.5329522;   b5 = -0.7616 * b5 - w * 0.016898;
-        d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.11; b6 = w * 0.115926;
-      } else {
-        d[i] = w * 0.25;
+  /* ---------- study-session behaviour ---------- */
+  bindTimer() {
+    const t = window.focusTimer;
+    let last = { mode: t ? t.mode : null, state: t ? t.state : null };
+    // Page reopened in the middle of a study session: continue the sounds
+    if (t && t.state === 'running' && (t.mode === 'focus' || t.mode === 'free') && this.selected.length) {
+      this.playing = true;
+      setTimeout(() => this.applyPlayback(), 0);
+    }
+    window.addEventListener('focus:timer', (e) => {
+      const { mode, state } = e.detail || {};
+      const study = mode === 'focus' || mode === 'free';
+      if (state !== last.state || mode !== last.mode) {
+        if (study && state === 'running') this.playing = this.selected.length > 0;   // session started / resumed
+        else if (last.state === 'running') this.playing = false;                     // paused, reset, break
+        this.applyPlayback();
+        this.syncUI();
       }
-    }
-    this.buffers[type] = buf;
-    return buf;
+      last = { mode, state };
+    });
+    // Fired by the timer just before the alert sound: cut the soundscape first
+    window.addEventListener('focus:session-ending', () => {
+      this.playing = false;
+      this.holdUntil = Date.now() + 1500;
+      this.applyPlayback(0.03);
+      this.syncUI();
+    });
   }
 
-  start(id) {
-    const s = AMBIENT_SOUNDS.find((x) => x.id === id);
-    if (!s) return;
-    const ctx = this.ctx;
-    const src = ctx.createBufferSource();
-    src.buffer = this.noiseBuffer(s.noise);
-    src.loop = true;
-    const gain = ctx.createGain();
-    const base = s.gain || 1;
-    gain.gain.value = 0;
-    gain.gain.setTargetAtTime(this.vol(id) * base, ctx.currentTime, 0.3);
-    const extras = [];
-
-    let chainEnd = src;
-    if (s.filter) {
-      const f = ctx.createBiquadFilter();
-      f.type = s.filter; f.frequency.value = s.freq; f.Q.value = s.q || 1;
-      src.connect(f); chainEnd = f;
-      if (s.lfo) {
-        const osc = ctx.createOscillator(); const og = ctx.createGain();
-        osc.frequency.value = s.lfo.rate; og.gain.value = s.lfo.depth;
-        osc.connect(og); og.connect(f.frequency); osc.start(); extras.push(osc);
-      }
+  /* ---------- audio engine ---------- */
+  ensureContext() {
+    if (!this.ctx) {
+      this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      this.master = this.ctx.createGain();
+      this.master.gain.value = 1;
+      this.master.connect(this.ctx.destination);
     }
-    chainEnd.connect(gain);
-    gain.connect(this.master);
-    src.start();
-
-    let crackleTimer = null;
-    if (s.crackle) {
-      const pop = () => {
-        if (!this.active[id]) return;
-        const o = ctx.createBufferSource(); o.buffer = this.noiseBuffer('white');
-        const hp = ctx.createBiquadFilter(); hp.type = 'highpass'; hp.frequency.value = 1800;
-        const g = ctx.createGain(); const t = ctx.currentTime;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(0.5 * this.vol(id) + 0.0001, t + 0.005);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.04 + Math.random() * 0.05);
-        o.connect(hp); hp.connect(g); g.connect(this.master);
-        o.start(t, Math.random() * 3); o.stop(t + 0.12);
-        crackleTimer = setTimeout(pop, 80 + Math.random() * 420);
-        this.active[id] && (this.active[id].crackleTimer = crackleTimer);
-      };
-      setTimeout(pop, 200);
-    }
-
-    this.active[id] = { src, gain, base, extras, crackleTimer };
+    if (this.ctx.state === 'suspended') this.ctx.resume().catch(() => {});
+    return this.ctx;
   }
 
-  stop(id) {
-    const n = this.active[id];
+  async fetchSound(id) {
+    const tryUrl = async (url) => {
+      const r = await fetch(url);
+      const type = r.headers.get('content-type') || '';
+      if (!r.ok || type.includes('text/html')) throw new Error('missing ' + url);
+      return r.arrayBuffer();
+    };
+    try { return await tryUrl(`sounds/${id}.mp3`); }
+    catch (e) { return tryUrl(REMOTE_SOUNDS + id + '.mp3'); }
+  }
+
+  loadBuffer(id) {
+    if (this.buffers[id]) return Promise.resolve(this.buffers[id]);
+    if (!this.loading[id]) {
+      this.loading[id] = this.fetchSound(id)
+        .then((data) => new Promise((res, rej) => this.ensureContext().decodeAudioData(data, res, rej)))
+        .then((buf) => { this.buffers[id] = buf; return buf; })
+        .finally(() => { delete this.loading[id]; });
+    }
+    return this.loading[id];
+  }
+
+  applyPlayback(fade = 0.25) {
+    const wanted = this.playing ? this.selected : [];
+    // stop what is no longer wanted
+    Object.keys(this.nodes).forEach((id) => { if (!wanted.includes(id)) this.stopNode(id, fade); });
+    if (!wanted.length) return;
+    const ctx = this.ensureContext();
+    wanted.forEach(async (id) => {
+      if (this.nodes[id]) return;
+      let buf;
+      try { buf = await this.loadBuffer(id); } catch (e) { console.warn('Ambient sound failed to load', id, e); return; }
+      if (!this.playing || !this.selected.includes(id) || this.nodes[id]) return;
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.loop = true;                       // gap-free loop for the whole session
+      const gain = ctx.createGain();
+      gain.gain.value = 0;
+      gain.gain.setTargetAtTime(this.vol(id), ctx.currentTime, 0.3);
+      src.connect(gain); gain.connect(this.master);
+      src.start(0, Math.random() * Math.max(0, buf.duration - 1)); // start at a random point, like a live ambience
+      this.nodes[id] = { src, gain };
+    });
+  }
+
+  stopNode(id, fade = 0.25) {
+    const n = this.nodes[id];
     if (!n) return;
-    delete this.active[id];
-    clearTimeout(n.crackleTimer);
+    delete this.nodes[id];
     const t = this.ctx.currentTime;
-    n.gain.gain.setTargetAtTime(0, t, 0.15);
-    setTimeout(() => {
-      try { n.src.stop(); } catch (e) {}
-      n.extras.forEach((o) => { try { o.stop(); } catch (e) {} });
-    }, 700);
+    n.gain.gain.cancelScheduledValues(t);
+    n.gain.gain.setTargetAtTime(0, t, fade);
+    setTimeout(() => { try { n.src.stop(); } catch (e) {} }, Math.max(150, fade * 6000));
   }
 }
 

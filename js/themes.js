@@ -43,8 +43,9 @@ const ThemeStore = {
 class FocusThemes {
   constructor() {
     this.themes = [];
-    this.currentThemeId = localStorage.getItem('active_theme_id') || 'loficlouds';
-    this.currentCategory = 'all';
+    // The user's latest pick wins, even if its download was interrupted by a refresh
+    this.currentThemeId = localStorage.getItem('pending_theme_id') || localStorage.getItem('active_theme_id') || 'loficlouds';
+    this.currentCategory = localStorage.getItem('theme_category') || 'all';
     this.saved = this.readSaved();
     this.objectUrl = null;
     this.loadToken = 0;
@@ -94,7 +95,9 @@ class FocusThemes {
 
   setupFilters() {
     this.filterChips.forEach((chip) => {
+      chip.classList.toggle('active', chip.dataset.category === this.currentCategory);
       chip.addEventListener('click', () => {
+        localStorage.setItem('theme_category', chip.dataset.category);
         this.filterChips.forEach((c) => c.classList.remove('active'));
         chip.classList.add('active');
         this.currentCategory = chip.dataset.category;
@@ -236,6 +239,7 @@ class FocusThemes {
 
     this.currentThemeId = theme.id;
     localStorage.setItem('active_theme_id', theme.id);
+    localStorage.setItem('active_theme_thumb', this.thumbUrl(theme));
     document.querySelectorAll('.theme-card').forEach((c) => c.classList.toggle('active', c.dataset.id === theme.id));
 
     this.setBackground(theme, src);
@@ -290,7 +294,7 @@ class FocusThemes {
     if (!this.themes.length) return;
     const current = this.themes.find((t) => t.id === this.currentThemeId) || this.themes[0];
     // Instant blurred placeholder from the thumbnail, then the full file
-    if (current.type !== 'video' && this.bgImage) this.bgImage.src = this.thumbUrl(current);
+    if (this.bgImage) { this.bgImage.style.display = 'block'; this.bgImage.src = this.thumbUrl(current); }
     this.applyTheme(current);
   }
 

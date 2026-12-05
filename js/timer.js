@@ -18,7 +18,53 @@ class FocusTimer {
     this.intervalId = null;
 
     this.initControls();
+    this.restoring = true;   // don't overwrite the saved timer while starting up
     this.loadSettings();
+    this.restoring = false;
+    this.restoreState();
+    window.addEventListener('pagehide', () => this.saveState());
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') this.saveState(); });
+  }
+
+  /* ---------- remember the timer across refresh / reopen ---------- */
+  saveState() {
+    try {
+      localStorage.setItem('timer_state', JSON.stringify({
+        mode: this.mode, state: this.state, cycleCount: this.cycleCount,
+        remaining: this.remainingSeconds, total: this.totalSeconds, free: this.freeSeconds,
+        savedAt: Date.now(), freeMode: this.isFreeMode
+      }));
+    } catch (e) {}
+  }
+
+  restoreState() {
+    let st = null;
+    try { st = JSON.parse(localStorage.getItem('timer_state') || 'null'); } catch (e) {}
+    if (!st || st.freeMode !== this.isFreeMode) return;
+    if (st.mode === 'free' && !this.isFreeMode) return;
+    if (st.mode !== 'free' && this.isFreeMode) return;
+    this.restoring = true;
+    if (st.mode !== this.mode) this.setMode(st.mode);
+    this.cycleCount = st.cycleCount || 0;
+    const passed = st.state === 'running' ? Math.floor((Date.now() - st.savedAt) / 1000) : 0;
+    if (st.mode === 'free') {
+      this.freeSeconds = (st.free || 0) + passed;
+    } else {
+      this.totalSeconds = st.total || this.totalSeconds;
+      this.remainingSeconds = Math.max(0, (st.remaining || 0) - passed);
+    }
+    this.updateCycleDots();
+    this.render();
+    if (st.state === 'running') {
+      if (st.mode !== 'free' && this.remainingSeconds === 0) { this.restoring = false; this.completeSession(false); return; }
+      this.state = 'running';
+      this.updatePlayPauseIcon(true);
+      this.intervalId = setInterval(() => this.tick(), 1000);
+    } else if (st.state === 'paused') {
+      this.state = 'paused';
+    }
+    this.restoring = false;
+    this.emitState();
   }
 
   /* ---------- settings ---------- */
@@ -124,10 +170,12 @@ class FocusTimer {
     this.remainingSeconds += seconds;
     this.totalSeconds += seconds;
     this.render();
+    this.saveState();
     if (window.focusWS) window.focusWS.send('ACTION_ADD_TIME', { seconds });
   }
 
   tick() {
+    if ((this.freeSeconds + this.remainingSeconds) % 5 === 0) this.saveState();
     if (this.mode === 'free') {
       this.freeSeconds++;
       this.render();
@@ -147,7 +195,9 @@ class FocusTimer {
     this.updatePlayPauseIcon(false);
 
     if (!isSkip) {
-      this.playChime();
+      // Silence the ambient sounds first, then play the alert right after
+      window.dispatchEvent(new CustomEvent('focus:session-ending', { detail: { mode: this.mode } }));
+      setTimeout(() => this.playChime(), 180);
       const durationMin = this.mode === 'free' ? Math.round(this.freeSeconds / 60) : Math.round(this.totalSeconds / 60);
       if (window.focusStats) window.focusStats.recordSession(this.mode, durationMin);
       if (window.focusTimeline) window.focusTimeline.addEntry(this.mode, durationMin);
@@ -203,6 +253,7 @@ class FocusTimer {
   }
 
   emitState() {
+    if (!this.restoring) this.saveState();
     window.dispatchEvent(new CustomEvent('focus:timer', { detail: { mode: this.mode, state: this.state } }));
   }
 

@@ -141,34 +141,71 @@ body[data-view="focus"] .dash-mode::after { translate: calc(var(--dash-slot) * 2
 .dock-right { gap: 0; }
 .dock-right > * + * { margin-left: .5rem; }
 
-/* ---------- Music / sounds popover ---------- */
+/* ---------- Music / sounds popover (Flocus soundscape panel — values from app.flocus.com) ---------- */
 .music-panel {
-  position: fixed; left: var(--edge); bottom: 90px; z-index: 7; width: min(900px, calc(100vw - 2 * var(--edge))); max-height: min(640px, calc(100vh - 150px));
-  display: flex; flex-direction: column; padding: 26px 32px 20px; border-radius: 16px;
-  background: rgba(12, 12, 24, 0.78); border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(22px); -webkit-backdrop-filter: blur(22px); box-shadow: 0 20px 60px rgba(0, 0, 0, 0.45);
-  opacity: 0; transform: translateY(10px) scale(.98); pointer-events: none; transition: opacity .22s ease, transform .22s ease;
-  direction: rtl;
+  position: fixed; left: var(--edge); bottom: 6rem; z-index: 7;
+  width: min(900px, calc(100vw - 2 * var(--edge))); max-height: min(650px, 80vh);
+  display: flex; flex-direction: column; padding: 2rem; border-radius: 1rem;
+  background-color: rgb(17 24 39 / 0.95); border: 1px solid #374151; color: #fff;
+  transform-origin: bottom left; transform: scale(0.98); opacity: 0; pointer-events: none;
+  transition: transform 150ms ease-in-out, opacity 150ms ease-in-out; direction: rtl;
 }
-.music-panel.open { opacity: 1; transform: none; pointer-events: auto; }
-.music-panel-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 16px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); margin-bottom: 8px; }
-.music-tab { font-size: 22px; font-weight: 800; }
-.mini-round { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--primary-2); }
-.mini-round svg { width: 12px; height: 12px; }
+.music-panel::after {
+  content: ""; display: block; width: 0; height: 0; position: absolute; left: 10px; bottom: -8px;
+  border-top: 8px solid rgb(17 24 39 / 0.95); border-left: 8px solid transparent; border-right: 8px solid transparent;
+}
+.music-panel.open { opacity: 1; transform: scale(1); pointer-events: auto; }
 
-.sound-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px 12px; overflow-y: auto; padding: 8px 2px; }
-.sound-grid::-webkit-scrollbar { width: 6px; }
-.sound-grid::-webkit-scrollbar-thumb { background: rgba(255, 255, 255, 0.15); border-radius: 3px; }
-.sound-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 12px 8px 10px; border-radius: 12px; transition: background .2s; cursor: pointer; }
-.sound-tile:hover { background: rgba(255, 255, 255, 0.06); }
-.sound-emoji { font-size: 30px; line-height: 1.1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; transition: transform .2s; }
-.sound-name { font-size: 13px; color: rgba(255, 255, 255, 0.75); }
-.sound-tile.playing { background: rgba(110, 99, 240, 0.22); box-shadow: inset 0 0 0 1px rgba(140, 130, 255, 0.5); }
-.sound-tile.playing .sound-name { color: #fff; font-weight: 700; }
-.sound-tile.playing .sound-emoji { transform: scale(1.08); }
-.sound-vol { width: 86%; margin-top: 6px; visibility: hidden; }
-.sound-tile.playing .sound-vol { visibility: visible; }
-.sound-grid.in-settings { max-height: none; overflow: visible; }
+.soundscape .sounds-header {
+  display: flex; justify-content: space-between; align-items: center; min-height: 3.25rem;
+  padding-bottom: 1rem; margin-bottom: 1rem; border-bottom: 1px solid hsla(0, 0%, 100%, .2);
+}
+.soundscape .sounds-header nav .nav-link {
+  font-size: 1.25rem; font-weight: 700; letter-spacing: -0.8px; color: #5a5a5a; background: none; border: 0; padding: 0; cursor: default;
+}
+.soundscape .sounds-header nav .nav-link.active { color: #fff; }
+.soundscape .sounds-controls { display: flex; align-items: center; margin-right: auto; }
+/* Play / pause + clear: purple circles exactly like Flocus */
+.soundscape .sounds-controls > button {
+  background-color: #7432ff; width: 1.5rem; height: 1.5rem; border-radius: 100%; appearance: none;
+  border: 1px solid transparent; padding: 0; margin-right: .25rem; position: relative; aspect-ratio: 1 / 1;
+  cursor: pointer; transition: opacity 175ms ease-in-out; display: block; color: #fff;
+}
+.soundscape .sounds-controls > .play-button::after {
+  content: ""; position: absolute; top: 50%; left: 50%; translate: -40% -50%; box-sizing: border-box;
+  width: 0; height: 10px; background: transparent; cursor: pointer; transition: 100ms all ease;
+  border-color: transparent transparent transparent #fff; border-style: solid; border-width: 6px 0 6px 10px;
+}
+.soundscape .sounds-controls > .play-button.paused::after { translate: -50% -50%; border-style: double; border-width: 0 0 0 10px; }
+.soundscape .sounds-controls > .reset-button { margin-right: .5rem; }
+.soundscape .sounds-controls > .reset-button svg { position: relative; top: -1px; width: 100%; height: 100%; transform-origin: center; scale: .7; fill: #fff; color: #fff; }
+.soundscape:not(.show-controls) .sounds-controls > button { opacity: .45; pointer-events: none; }
+
+.soundscape .sounds-body { display: flex; flex-wrap: wrap; overflow-y: auto; max-height: calc(min(650px, 80vh) - 9rem); }
+.soundscape .sounds-body::-webkit-scrollbar { width: 4px; }
+.soundscape .sounds-body::-webkit-scrollbar-thumb { border-radius: .5rem; background: hsla(0, 0%, 100%, .55); }
+.soundscape .sound {
+  min-width: 75px; flex-basis: 20%; max-width: 20%; display: flex; flex-direction: column; justify-content: space-between;
+  padding: 0 .75rem; margin-bottom: 1.5rem; position: relative; transition: opacity 175ms ease-in-out;
+}
+.soundscape .sound[data-active=false] { opacity: .6; }
+.soundscape .sound button {
+  appearance: none; display: block; text-align: center; margin: 0 auto; background-color: transparent; border: 0; line-height: 1; cursor: pointer; color: #fff;
+}
+.soundscape .sound .emoji { font-size: 1.875rem; display: block; line-height: 1; font-family: 'Apple Color Emoji', 'Segoe UI Emoji', 'Noto Color Emoji', sans-serif; }
+.soundscape .sound .name { font-size: .75rem; font-weight: 400; color: #fff; font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; white-space: nowrap; }
+.soundscape .sound input[type=range] {
+  max-width: 100%; width: 100%; margin-top: .5rem; accent-color: #7432ff; opacity: 0; transition: all 175ms ease-in-out;
+  -webkit-appearance: auto; appearance: auto; height: auto; background: transparent;
+}
+.soundscape .sound[data-active=true] input[type=range] { opacity: 1 !important; }
+.soundscape .sound[data-active=false] input[type=range] { pointer-events: none; }
+.soundscape.in-settings { padding: 2rem; background: rgb(17 24 39 / 0.95); border-color: #374151; border-radius: 1rem; }
+.soundscape.in-settings .sounds-body { max-height: none; overflow: visible; }
+@media (max-width: 760px) {
+  .music-panel { padding: 1.25rem; }
+  .soundscape .sound { flex-basis: 33.33%; max-width: 33.33%; }
+}
 
 /* ---------- Ranges / inputs ---------- */
 input[type="range"] { -webkit-appearance: none; appearance: none; height: 4px; border-radius: 2px; background: rgba(255, 255, 255, 0.2); outline: none; direction: ltr; }
@@ -318,3 +355,60 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
 @keyframes themeSpin { to { transform: rotate(360deg); } }
 .theme-card.failed .theme-preview-box { border-color: #e5484d; }
 .themes-note { font-size: 12px; opacity: .65; margin: 4px 0 12px; }
+
+/* ============================================================
+   Sizes matched to app.flocus.com (measured in the browser)
+   Home clock 7rem max (11–12.5vw), greeting 30px, quote 24px,
+   focus timer 7rem, session tabs 20px, action buttons 52px,
+   ambient timer 4.25rem
+   ============================================================ */
+.brand-logo { top: 48px; left: var(--edge); font-size: 40px; line-height: 35px; height: 35px; }
+.top-quote { top: 48px; right: var(--edge); width: 350px; max-width: calc(100vw - 2 * var(--edge) - 140px); font-size: 1.6875rem; font-weight: 700; line-height: 110%; }
+
+.mode-home .stage-heading {
+  width: 450px; max-width: 90vw; text-wrap: balance; font-size: 1.6875rem; font-weight: 700; line-height: 110%;
+  margin: 0 auto -0.25rem; position: relative; z-index: 2;
+}
+.mode-home .big-digits {
+  font-size: clamp(16px, 12.5vw, 7rem); font-weight: 700; line-height: 1.25; letter-spacing: normal;
+  text-align: center; font-variant-numeric: tabular-nums;
+}
+.mode-focus .stage-heading { font-size: 1.75rem; font-weight: 700; line-height: 1.2; margin-bottom: 1.375rem; }
+.session-tabs { gap: 1rem; margin-bottom: 0; }
+.session-tab { font-size: 1rem; font-weight: 700; letter-spacing: 0; }
+.free-label { font-size: 1rem; margin-bottom: 0; }
+.cycle-dots { margin: .5rem 0 0; }
+.timer-digits {
+  font-size: 7rem; font-weight: 700; line-height: 1; letter-spacing: -0.02em; margin: 1rem 0 .5rem;
+  font-variant-numeric: tabular-nums;
+}
+.timer-buttons { gap: .75rem; margin-top: 0; }
+.mode-focus .glass-square {
+  width: 3.25rem; height: 3.25rem; border-radius: .75rem; border: 1px solid transparent;
+  background-color: rgba(21, 18, 47, 0.35); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  transition: 175ms all ease-in-out;
+}
+.mode-focus .glass-square:hover { background-color: color-mix(in srgb, #fff 16%, rgba(21, 18, 47, 0.35)); }
+.mode-focus .glass-square svg { width: 1.5rem; height: 1.5rem; }
+.ambient-label { font-size: 1.5rem; font-weight: 700; }
+.ambient-digits { font-size: 4.25rem; font-weight: 700; letter-spacing: -0.02em; margin-bottom: .5rem; }
+
+@media (min-width: 576px) {
+  .top-quote { font-size: 1.5rem; }
+  .mode-home .stage-heading { font-size: 1.875rem; margin-bottom: -0.75rem; }
+  .session-tab, .free-label { font-size: 1.25rem; }
+}
+@media (min-width: 768px) {
+  .mode-home .big-digits { font-size: clamp(16px, 11vw, 7rem); }
+}
+@media screen and (max-width: 750px) {
+  .timer-digits { font-size: 3.25rem; }
+  .timer-buttons { gap: .5rem; }
+  .mode-focus .glass-square { width: 2.75rem; height: 2.75rem; }
+  .mode-focus .glass-square svg { width: 1.25rem; height: 1.25rem; }
+}
+@media (max-width: 760px) {
+  .brand-logo { top: 26px; }
+  .top-quote { top: 30px; }
+  .ambient-digits { font-size: 3.25rem; }
+}
