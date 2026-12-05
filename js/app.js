@@ -118,6 +118,21 @@ function initSettingsDrawer() {
 
   if (openBtn) openBtn.addEventListener('click', (e) => { e.stopPropagation(); window.toggleSettings(); });
   if (closeBtn) closeBtn.addEventListener('click', () => set(false));
+
+  // Flocus-style arrow under the X: shows / hides the section menu
+  const navToggle = document.getElementById('btn-toggle-settings-nav');
+  const wide = () => window.matchMedia('(min-width: 768px) and (orientation: landscape)').matches;
+  const setNav = (openNav, save) => {
+    drawer.classList.toggle('nav-collapsed', !openNav);
+    if (navToggle) {
+      navToggle.classList.toggle('collapsed', !openNav);
+      navToggle.setAttribute('aria-expanded', String(openNav));
+    }
+    if (save) localStorage.setItem('settings_nav_open', openNav ? '1' : '0');
+  };
+  const savedNav = localStorage.getItem('settings_nav_open');
+  setNav(savedNav === null ? wide() : savedNav === '1', false);
+  if (navToggle) navToggle.addEventListener('click', () => setNav(drawer.classList.contains('nav-collapsed'), true));
   if (backdrop) backdrop.addEventListener('click', () => set(false));
 
   const items = drawer.querySelectorAll('.settings-nav-item');
@@ -130,7 +145,10 @@ function initSettingsDrawer() {
     if (content) content.scrollTop = 0;
     if (name === 'stats' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 60);
   };
-  items.forEach((i) => i.addEventListener('click', () => show(i.dataset.section)));
+  items.forEach((i) => i.addEventListener('click', () => {
+    show(i.dataset.section);
+    if (window.innerWidth < 768) setNav(false, false);   // like Flocus on small screens
+  }));
   show(localStorage.getItem('settings_section') || 'timeline');
 }
 
@@ -177,7 +195,8 @@ function initAlertSounds() {
   const opts = document.querySelectorAll('.alert-option');
   const vol = document.getElementById('alert-volume');
   const test = document.getElementById('btn-test-alert');
-  const current = localStorage.getItem('alert_sound') || 'chord';
+  const current = (window.FocusTimer || { alertId: (x) => x || 'sparkle' }).alertId(localStorage.getItem('alert_sound'));
+  localStorage.setItem('alert_sound', current);
   opts.forEach((o) => {
     o.classList.toggle('active', o.dataset.alert === current);
     o.addEventListener('click', () => {
@@ -187,10 +206,11 @@ function initAlertSounds() {
     });
   });
   if (vol) {
-    vol.value = localStorage.getItem('alert_volume') || '70';
-    vol.addEventListener('change', () => localStorage.setItem('alert_volume', vol.value));
+    vol.value = localStorage.getItem('alert_volume') || '75';
+    vol.addEventListener('input', () => localStorage.setItem('alert_volume', vol.value));
   }
   if (test) test.addEventListener('click', () => window.focusTimer && window.focusTimer.playChime());
+  if (window.focusTimer) window.focusTimer.preloadChime();
 }
 
 /* ---------- Timer & connection settings ---------- */

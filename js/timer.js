@@ -258,34 +258,41 @@ class FocusTimer {
   }
 
   /* ---------- alert sound ---------- */
+  // Alert sounds come from the app's res/raw folder (same files), Flocus names & emoji
+  static alertId(id) {
+    const ok = ['sparkle', 'train_arrival', 'commuter_jingle', 'game_show', 'chime', 'piano', 'success', 'none'];
+    return ok.includes(id) ? id : 'sparkle';   // Flocus default is Sparkle
+  }
+
+  alertAudio(id) {
+    if (!this._alertAudio) this._alertAudio = {};
+    if (!this._alertAudio[id]) {
+      const a = new Audio('sounds/' + id + '.mp3');
+      a.preload = 'auto';
+      this._alertAudio[id] = a;
+    }
+    return this._alertAudio[id];
+  }
+
+  // Load the chosen alert early so it plays instantly (and gets cached for offline use)
+  preloadChime() {
+    const id = FocusTimer.alertId(localStorage.getItem('alert_sound'));
+    if (id !== 'none') { try { this.alertAudio(id).load(); } catch (e) {} }
+  }
+
   playChime(force) {
-    const type = force || localStorage.getItem('alert_sound') || 'chord';
-    if (type === 'none') return;
-    const vol = parseInt(localStorage.getItem('alert_volume') || '70', 10) / 100;
+    const id = FocusTimer.alertId(force || localStorage.getItem('alert_sound'));
+    if (id === 'none') return;
+    const vol = parseInt(localStorage.getItem('alert_volume') || '75', 10) / 100;
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const t0 = ctx.currentTime;
-      const note = (freq, at, len, wave = 'sine', peak = 0.22) => {
-        const osc = ctx.createOscillator();
-        const g = ctx.createGain();
-        osc.type = wave;
-        osc.frequency.setValueAtTime(freq, t0 + at);
-        g.gain.setValueAtTime(0.0001, t0 + at);
-        g.gain.exponentialRampToValueAtTime(Math.max(peak * vol, 0.0002), t0 + at + 0.02);
-        g.gain.exponentialRampToValueAtTime(0.0001, t0 + at + len);
-        osc.connect(g); g.connect(ctx.destination);
-        osc.start(t0 + at); osc.stop(t0 + at + len + 0.05);
-      };
-      if (type === 'soft') {
-        [880, 1318.5, 1760].forEach((f, i) => note(f, i * 0.18, 2.2, 'sine', 0.14));
-      } else if (type === 'digital') {
-        for (let r = 0; r < 3; r++) { note(1000, r * 0.5, 0.12, 'square', 0.07); note(1000, r * 0.5 + 0.18, 0.12, 'square', 0.07); }
-      } else {
-        [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => note(f, i * 0.08, 1.4));
-      }
-      setTimeout(() => ctx.close().catch(() => {}), 3500);
+      Object.values(this._alertAudio || {}).forEach((x) => { x.pause(); });
+      const a = this.alertAudio(id);
+      a.volume = Math.max(0, Math.min(1, vol));
+      a.currentTime = 0;
+      const pr = a.play();
+      if (pr && pr.catch) pr.catch((e) => console.warn('Alert sound blocked:', e));
     } catch (e) {
-      console.warn('Audio chime error:', e);
+      console.warn('Alert sound error:', e);
     }
   }
 

@@ -106,10 +106,13 @@
   <!-- ===== Settings screen (Flocus-style drawer) ===== -->
   <div id="settings-backdrop" class="settings-backdrop"></div>
   <div id="settings-drawer" class="settings-drawer" dir="ltr" aria-hidden="true">
-    <nav class="settings-nav" dir="rtl">
-      <button id="btn-close-settings" class="settings-close" aria-label="إغلاق">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+    <div class="settings-buttons">
+      <button id="btn-close-settings" type="button" class="btn-close" aria-label="Close"></button>
+      <button id="btn-toggle-settings-nav" type="button" class="navbar-toggler collapsed" aria-label="Toggle navigation" aria-expanded="false">
+        <svg focusable="false" aria-hidden="true" viewBox="0 0 24 24" fill="#fff"><path d="M5.7 6.71c-.39.39-.39 1.02 0 1.41L9.58 12 5.7 15.88c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l4.59-4.59c.39-.39.39-1.02 0-1.41L7.12 6.71c-.39-.39-1.03-.39-1.42 0"></path><path d="M12.29 6.71c-.39.39-.39 1.02 0 1.41L16.17 12l-3.88 3.88c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l4.59-4.59c.39-.39.39-1.02 0-1.41L13.7 6.7c-.38-.38-1.02-.38-1.41.01"></path></svg>
       </button>
+    </div>
+    <nav class="settings-nav" dir="rtl">
       <button class="settings-nav-item active" data-section="timeline">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
         <span>الخط الزمني</span>
@@ -199,14 +202,18 @@
         <div class="s-card">
           <h3 class="s-card-title">صوت التنبيه</h3>
           <div class="alert-options" id="alert-options">
-            <button class="alert-option" data-alert="chord"><span class="alert-emoji">🔔</span><span>جرس</span></button>
-            <button class="alert-option" data-alert="soft"><span class="alert-emoji">🎐</span><span>رنين ناعم</span></button>
-            <button class="alert-option" data-alert="digital"><span class="alert-emoji">⏰</span><span>منبّه رقمي</span></button>
-            <button class="alert-option" data-alert="none"><span class="alert-emoji">🔕</span><span>بدون صوت</span></button>
+            <button class="alert-option" data-alert="sparkle"><span class="alert-emoji">✨</span><span class="alert-name">Sparkle</span></button>
+            <button class="alert-option" data-alert="train_arrival"><span class="alert-emoji">🚈</span><span class="alert-name">Train Arrival</span></button>
+            <button class="alert-option" data-alert="commuter_jingle"><span class="alert-emoji">🚉</span><span class="alert-name">Commuter Jingle</span></button>
+            <button class="alert-option" data-alert="game_show"><span class="alert-emoji">🎲</span><span class="alert-name">Game Show</span></button>
+            <button class="alert-option" data-alert="chime"><span class="alert-emoji">🔔</span><span class="alert-name">Chime</span></button>
+            <button class="alert-option" data-alert="piano"><span class="alert-emoji">🎹</span><span class="alert-name">Piano</span></button>
+            <button class="alert-option" data-alert="success"><span class="alert-emoji">🏆</span><span class="alert-name">Success</span></button>
+            <button class="alert-option" data-alert="none"><span class="alert-emoji">🔕</span><span class="alert-name">No Alert</span></button>
           </div>
           <div class="s-row">
             <div class="s-label"><h5>مستوى صوت التنبيه</h5></div>
-            <input id="alert-volume" class="range" type="range" min="0" max="100" value="70">
+            <input id="alert-volume" class="range" type="range" min="0" max="100" value="75">
           </div>
           <div class="s-row end">
             <button id="btn-test-alert" class="btn-primary">تجربة الصوت</button>
