@@ -323,7 +323,10 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
   :root { --edge: 22px; }
   .brand-logo { top: 26px; font-size: 30px; }
   .top-quote { top: 30px; font-size: 15px; max-width: 55vw; }
-  .dock-left, .dock-right { bottom: 34px; }
+  /* Flocus keeps its dock at 48px from the sides and 40px from the bottom in every orientation */
+  .dock-left, .dock-right { bottom: 40px; }
+  .dock-left { left: 48px; }
+  .dock-right { right: 48px; }
   .stage-heading { font-size: 20px; }
   .session-tab { font-size: 15px; }
   .settings-drawer { flex-direction: column; }
