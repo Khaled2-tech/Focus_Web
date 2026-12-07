@@ -223,13 +223,27 @@ function initSettings() {
   bindNumber('setting-short-break', 'short_break_duration', '5', ['short_break']);
   bindNumber('setting-long-break', 'long_break_duration', '15', ['long_break']);
 
+  // Timer mode: two switches (Pomodoro / Free focus) — exactly one is on.
+  const pomo = document.getElementById('setting-pomodoro-mode');
   const free = document.getElementById('setting-free-mode');
-  if (free) {
-    free.checked = localStorage.getItem('focus_mode') === 'free';
-    free.addEventListener('change', () => {
-      localStorage.setItem('focus_mode', free.checked ? 'free' : 'pomodoro');
-      if (window.focusTimer) window.focusTimer.loadSettings();
-    });
+  if (pomo && free) {
+    const syncModeSwitches = () => {
+      const isFree = localStorage.getItem('focus_mode') === 'free';
+      free.checked = isFree;
+      pomo.checked = !isFree;
+    };
+    const applyMode = (mode) => {
+      if ((localStorage.getItem('focus_mode') === 'free' ? 'free' : 'pomodoro') !== mode) {
+        localStorage.setItem('focus_mode', mode);
+        if (window.focusTimer) window.focusTimer.loadSettings();
+      }
+      syncModeSwitches();
+    };
+    syncModeSwitches();
+    pomo.addEventListener('change', () => applyMode(pomo.checked ? 'pomodoro' : 'free'));
+    free.addEventListener('change', () => applyMode(free.checked ? 'free' : 'pomodoro'));
+    window.addEventListener('storage', (e) => { if (e.key === 'focus_mode') syncModeSwitches(); });
+    window.syncModeSwitches = syncModeSwitches;
   }
 
   const ws = document.getElementById('setting-ws-url');
