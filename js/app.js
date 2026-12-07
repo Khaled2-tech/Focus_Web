@@ -97,7 +97,7 @@ function initSettingsDrawer() {
     if (open) {
       if (window.closeMusicPanel) window.closeMusicPanel();
       const current = drawer.querySelector('.settings-nav-item.active');
-      if (current && current.dataset.section === 'stats' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 350);
+      if (current && current.dataset.section === 'timeline' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 350);
     }
   };
   window.toggleSettings = (open) => set(open === undefined ? !drawer.classList.contains('open') : open);
@@ -129,7 +129,8 @@ function initSettingsDrawer() {
     localStorage.setItem('settings_section', name);
     const content = drawer.querySelector('.settings-content');
     if (content) content.scrollTop = 0;
-    if (name === 'stats' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 60);
+    if (name === 'stats' && window.focusRoadmap) window.focusRoadmap.render();
+    if (name === 'timeline' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 60);
   };
   items.forEach((i) => i.addEventListener('click', () => {
     show(i.dataset.section);

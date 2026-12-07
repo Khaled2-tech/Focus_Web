@@ -238,17 +238,10 @@
         </div>
       </section>
 
-      <!-- Stats (session history) -->
+      <!-- Overview: stats + session history -->
       <section class="settings-section" data-section="timeline">
         <h2 class="s-title">نظرة عامة</h2>
-        <p class="s-sub">سجل جلسات المذاكرة وفترات الاستراحة المكتملة.</p>
-        <div id="timeline-list" class="timeline-list"></div>
-      </section>
-
-      <!-- Overview -->
-      <section class="settings-section" data-section="stats">
-        <h2 class="s-title">الخط الزمني</h2>
-        <p class="s-sub">ساعات تركيزك وجلساتك خلال الأسبوع.</p>
+        <p class="s-sub">إحصائيات تركيزك وسجل جلسات المذاكرة والاستراحات.</p>
         <div class="stats-grid">
           <div class="stat-card"><div id="stat-total-hours" class="stat-value">0 س</div><div class="stat-label">إجمالي ساعات التركيز</div></div>
           <div class="stat-card"><div id="stat-total-sessions" class="stat-value">0</div><div class="stat-label">جلسات مكتملة</div></div>
@@ -259,7 +252,51 @@
           <h3 class="s-card-title">دقائق التركيز خلال آخر 7 أيام</h3>
           <div class="chart-canvas-wrapper"><canvas id="weekly-chart-canvas"></canvas></div>
         </div>
+        <div class="s-card">
+          <h3 class="s-card-title">سجل الجلسات</h3>
+          <div id="timeline-list" class="timeline-list"></div>
+        </div>
       </section>
+      <!-- Timeline (start → end, where are we now) -->
+      <section class="settings-section" data-section="stats">
+        <h2 class="s-title">الخط الزمني</h2>
+        <p class="s-sub">حدد بداية ونهاية هدفك، وشوف إنت فين منه دلوقتي.</p>
+        <div class="s-card rm-view">
+          <div class="rm-head">
+            <div>
+              <div id="rm-name" class="rm-name">العام الدراسي</div>
+              <div id="rm-status" class="rm-status"></div>
+            </div>
+            <div id="rm-percent" class="rm-percent">0%</div>
+          </div>
+          <div class="rm-track-wrap">
+            <div class="rm-track">
+              <div id="rm-fill" class="rm-fill"></div>
+              <div id="rm-ticks" class="rm-ticks"></div>
+              <div id="rm-now" class="rm-now"><span class="rm-now-dot"></span><span id="rm-now-label" class="rm-now-label">أنت هنا</span></div>
+            </div>
+            <div class="rm-ends"><span id="rm-start-label"></span><span id="rm-end-label"></span></div>
+          </div>
+          <div class="rm-chips">
+            <div class="rm-chip"><div id="rm-elapsed" class="rm-chip-v">0</div><div class="rm-chip-l">مضى</div></div>
+            <div class="rm-chip"><div id="rm-remaining" class="rm-chip-v">0</div><div class="rm-chip-l">متبقي</div></div>
+            <div class="rm-chip"><div id="rm-total" class="rm-chip-v">0</div><div class="rm-chip-l">المدة كلها</div></div>
+          </div>
+        </div>
+        <div class="s-card">
+          <h3 class="s-card-title">إعداد الخط الزمني</h3>
+          <div class="s-row"><div class="s-label"><h5>الاسم</h5></div><input id="rm-input-name" type="text" class="text-input" maxlength="40" placeholder="مثلًا: العام الدراسي"></div>
+          <div class="s-row"><div class="s-label"><h5>البداية</h5></div><input id="rm-input-start" type="date" class="text-input rm-date"></div>
+          <div class="s-row"><div class="s-label"><h5>النهاية</h5></div><input id="rm-input-end" type="date" class="text-input rm-date"></div>
+          <div class="s-row">
+            <div class="s-label"><h5>عرض بـ</h5><p>وحدة التقسيم والعد على الخط.</p></div>
+            <div class="rm-seg" id="rm-unit">
+              <button data-unit="days">أيام</button><button data-unit="months">شهور</button><button data-unit="years">سنين</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
 
       <!-- General settings -->
       <section class="settings-section" data-section="prefs">
@@ -301,6 +338,7 @@
   <script src="js/stats.js"></script>
   <script src="js/timeline.js"></script>
   <script src="js/quotes.js"></script>
+  <script src="js/roadmap.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>
