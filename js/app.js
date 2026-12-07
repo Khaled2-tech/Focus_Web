@@ -17,7 +17,11 @@ document.addEventListener('DOMContentLoaded', () => {
   safeInit('focusThemes', () => new FocusThemes());
   safeInit('focusAmbience', () => new FocusAmbience());
   safeInit('focusStats', () => new FocusStats());
-  safeInit('focusTimeline', () => new FocusTimeline());
+  if (window.focusTimer && window.focusTimer._pendingRecord && window.focusStats) {
+    const pr = window.focusTimer._pendingRecord;
+    window.focusTimer._pendingRecord = null;
+    window.focusStats.recordSession(pr.mode, pr.secs);
+  }
   safeInit('focusQuotes', () => new FocusQuotes());
 
   initModes();
@@ -97,7 +101,7 @@ function initSettingsDrawer() {
     if (open) {
       if (window.closeMusicPanel) window.closeMusicPanel();
       const current = drawer.querySelector('.settings-nav-item.active');
-      if (current && current.dataset.section === 'timeline' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 350);
+      if (current && current.dataset.section === 'timeline' && window.focusStats) setTimeout(() => window.focusStats.render(false), 350);
     }
   };
   window.toggleSettings = (open) => set(open === undefined ? !drawer.classList.contains('open') : open);
@@ -130,7 +134,7 @@ function initSettingsDrawer() {
     const content = drawer.querySelector('.settings-content');
     if (content) content.scrollTop = 0;
     if (name === 'stats' && window.focusRoadmap) window.focusRoadmap.render();
-    if (name === 'timeline' && window.focusStats) setTimeout(() => window.focusStats.drawChart(), 60);
+    if (name === 'timeline' && window.focusStats) setTimeout(() => window.focusStats.render(false), 60);
   };
   items.forEach((i) => i.addEventListener('click', () => {
     show(i.dataset.section);

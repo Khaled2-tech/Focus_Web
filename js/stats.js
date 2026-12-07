@@ -1,168 +1,440 @@
 /* ============================================================
-   Focus — Statistics & Analytics Engine
-   Tracks sessions, calculates focus hours, streaks, and
-   draws the interactive weekly focus chart on Canvas.
+   Focus — Overview (Flocus "Stats" style)
+   One history for study sessions and breaks coming from the
+   phone app (via Focus.Local) and from this website.
+   Entry: { id, type: focus|free|short_break|long_break,
+            seconds, end (ms), src: app|web }
    ============================================================ */
+
+const OV_ICONS = {
+  streak: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"17\" fill=\"none\"><path fill=\"#f7f7f7\" fill-opacity=\".3\" fill-rule=\"evenodd\" d=\"M4.61 15.524C1.331 14.191.62 11.22 1.165 8.776c.353-1.335 1.374-2.348 2.4-3.365C4.834 4.154 6.11 2.89 6.136 1c.876.542 1.633 1.826 1.834 2.5q.185.119.401.248c1.246.758 3.127 1.901 3.764 5.528.706 4.016-1.981 5.807-3.442 6.212.006-1.42-.745-3.798-2.209-4.467-.014.983-.506 1.505-.99 2.017-.566.6-1.12 1.186-.879 2.486z\" clip-rule=\"evenodd\"/><path stroke=\"#f7f7f7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M4.604 15.527c-.28-2.75 1.803-2.097 1.875-4.501 1.581.85 2.239 2.987 2.2 4.465M8.68 15.49c3.9-1.515 4.725-5.832 1.964-9.85\"/><path stroke=\"#f7f7f7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M8.176 6.647s.696-3.766-2.044-5.62c-.364 4.375-5.109 4.53-5.109 9.237 0 2.117 1.096 4.402 3.582 5.263\"/></svg>",
+  focus: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"14\" height=\"17\" fill=\"none\"><path stroke=\"#f7f7f7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M12.751 6.492H7.5L7.81 1.23a.216.216 0 0 0-.388-.142L1.05 9.592a.25.25 0 0 0 .2.4h5.252l-.312 5.263a.216.216 0 0 0 .388.143l6.373-8.506a.25.25 0 0 0-.2-.4\"/></svg>",
+  score: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"18\" height=\"18\" viewBox=\"0 0 18 18\" fill=\"none\"><path opacity=\"0.3\" fill-rule=\"evenodd\" clip-rule=\"evenodd\" d=\"M7.97311 4.35788C11.0451 3.71388 13.7501 6.04088 13.7501 8.99988C13.7501 10.8669 12.6696 12.4749 11.1029 13.2499H6.89731C5.11121 12.3669 3.95711 10.3989 4.31511 8.20188C4.62311 6.31488 6.10111 4.74988 7.97311 4.35788Z\" fill=\"#F7F7F7\"/><path d=\"M9 0.75V1.75\" stroke=\"#F7F7F7\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M14.834 3.16602L14.127 3.87302\" stroke=\"#F7F7F7\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M17.25 9H16.25\" stroke=\"#F7F7F7\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M3.16602 3.16602L3.87302 3.87302\" stroke=\"#F7F7F7\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M0.75 9H1.75\" stroke=\"#F7F7F7\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M13.7501 8.9999C13.7501 6.0406 11.0446 3.71339 7.97212 4.35809C6.09992 4.75099 4.62112 6.3166 4.31462 8.2048C3.93522 10.5426 5.26692 12.6192 7.25012 13.4069V15.2499C7.25012 16.0783 7.92172 16.7499 8.75012 16.7499H9.25012C10.0785 16.7499 10.7501 16.0783 10.7501 15.2499V13.4069C12.5051 12.7099 13.7501 11.0039 13.7501 8.9999Z\" stroke=\"#F7F7F7\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/><path d=\"M6.89648 13.25H11.1025\" stroke=\"#F7F7F7\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></svg>",
+  pomos: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"15\" height=\"17\" fill=\"none\"><path fill=\"#f7f7f7\" fill-opacity=\".3\" d=\"M7 16A6.25 6.25 0 1 0 7 3.5 6.25 6.25 0 0 0 7 16\"/><path stroke=\"#f7f7f7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M4.75 1h4.5M7 1v2.5M7 16A6.25 6.25 0 1 0 7 3.5 6.25 6.25 0 0 0 7 16M4.701 7.452 7 9.75M12.25 2.5l2 2\"/></svg>",
+  break: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"17\" height=\"17\" fill=\"none\"><path fill=\"#f7f7f7\" fill-opacity=\".3\" d=\"M2 7h10.5v3.5c0 2.76-2.24 5-5 5H7c-2.76 0-5-2.24-5-5z\"/><path stroke=\"#f7f7f7\" stroke-linecap=\"round\" stroke-linejoin=\"round\" stroke-width=\"1.5\" d=\"M7 1c-.022.631-.166 1.383-.672 2-.347.424-.636.504-.969.922a2.5 2.5 0 0 0-.338.564M9.75 3c-.015.379-.11.83-.448 1.2-.127.14-.242.217-.357.3M2 7h10.5v3.5c0 2.76-2.24 5-5 5H7c-2.76 0-5-2.24-5-5zM13.5 15.5H1M12.5 7h1c1.105 0 2 .891 2 2s-.895 2-2 2h-1\"/></svg>",
+  delta: "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"12\" height=\"7\" fill=\"none\"><path fill=\"#fff\" d=\"M.84 7 0 6.183l4.44-4.345 2.4 2.333 3.12-3.004H8.4V0H12v3.5h-1.2V1.983l-3.96 3.85L4.44 3.5z\"/></svg>"
+};
+
+const OV_RANGES = {
+  day:  { days: 1,   vs: 'عن أمس' },
+  week: { days: 7,   vs: 'عن الأسبوع السابق' },
+  month:{ days: 30,  vs: 'عن الشهر السابق' },
+  '3m': { days: 90,  vs: 'عن الأشهر الثلاثة السابقة' },
+  '6m': { days: 180, vs: 'عن الأشهر الستة السابقة' },
+  '1y': { days: 365, vs: 'عن العام السابق' },
+  all:  { days: null, vs: '' }
+};
+
+const OV_TYPE = {
+  focus: 'جلسة مذاكرة', free: 'تركيز حر', short_break: 'استراحة قصيرة', long_break: 'استراحة طويلة'
+};
 
 class FocusStats {
   constructor() {
-    this.storageKey = 'focus_stats_data';
-    this.data = this.loadData();
-    this.canvas = document.getElementById('weekly-chart-canvas');
-    this.init();
-  }
+    this.storageKey = 'focus_sessions_v2';
+    this.sessions = this.load();
+    this.range = localStorage.getItem('overview_range') || 'day';
+    if (!OV_RANGES[this.range]) this.range = 'day';
+    this.canvas = document.getElementById('stats-trend-canvas');
+    document.querySelectorAll('#overview-root [data-ov-icon]').forEach((el) => { el.innerHTML = OV_ICONS[el.dataset.ovIcon] || ''; });
+    this.lastPhoneSync = parseInt(localStorage.getItem('overview_phone_sync') || '0', 10) || 0;
 
-  loadData() {
-    const raw = localStorage.getItem(this.storageKey);
-    if (raw) {
-      try {
-        return JSON.parse(raw);
-      } catch (e) {}
-    }
-    // Default initial data structure
-    return {
-      totalMinutes: 120,
-      completedSessions: 4,
-      streakDays: 3,
-      history: [
-        { date: this.getDayString(-6), minutes: 45 },
-        { date: this.getDayString(-5), minutes: 60 },
-        { date: this.getDayString(-4), minutes: 90 },
-        { date: this.getDayString(-3), minutes: 50 },
-        { date: this.getDayString(-2), minutes: 110 },
-        { date: this.getDayString(-1), minutes: 75 },
-        { date: this.getDayString(0), minutes: 50 }
-      ]
-    };
-  }
-
-  getDayString(offsetDays = 0) {
-    const d = new Date();
-    d.setDate(d.getDate() + offsetDays);
-    return d.toISOString().split('T')[0];
-  }
-
-  saveData() {
-    localStorage.setItem(this.storageKey, JSON.stringify(this.data));
-    this.updateUI();
-  }
-
-  recordSession(mode, minutes) {
-    if (mode === 'focus' || mode === 'free') {
-      this.data.totalMinutes += minutes;
-      this.data.completedSessions += 1;
-
-      const todayStr = this.getDayString(0);
-      const existing = this.data.history.find((h) => h.date === todayStr);
-      if (existing) {
-        existing.minutes += minutes;
-      } else {
-        this.data.history.push({ date: todayStr, minutes });
-      }
-      this.saveData();
-    }
-  }
-
-  init() {
-    this.updateUI();
+    document.querySelectorAll('#overview-ranges .ov-range').forEach((b) => {
+      b.addEventListener('click', () => {
+        this.range = b.dataset.range;
+        localStorage.setItem('overview_range', this.range);
+        this.render(true);
+      });
+    });
     window.addEventListener('resize', () => this.drawChart());
+    setInterval(() => this.render(false), 60000);   // "today" rolls over at midnight
+    this.render(true);
   }
 
-  updateUI() {
-    const totalHoursEl = document.getElementById('stat-total-hours');
-    const totalSessionsEl = document.getElementById('stat-total-sessions');
-    const streakEl = document.getElementById('stat-streak');
-    const completionRateEl = document.getElementById('stat-completion-rate');
+  /* ---------- storage ---------- */
+  load() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem(this.storageKey) || '[]'); } catch (e) {}
+    if (!Array.isArray(list)) list = [];
+    // One-time import of the old local log (real entries only, demo rows had ids 1-4)
+    if (!localStorage.getItem('focus_sessions_migrated')) {
+      try {
+        const old = JSON.parse(localStorage.getItem('focus_timeline_entries') || '[]');
+        (Array.isArray(old) ? old : []).forEach((o) => {
+          if (!o || !(o.id > 100000) || !(o.duration > 0)) return;
+          list.push({ id: 'w-' + o.id, type: OV_TYPE[o.mode] ? o.mode : 'short_break', seconds: o.duration * 60, end: o.timestamp, src: 'web' });
+        });
+      } catch (e) {}
+      localStorage.removeItem('focus_timeline_entries');
+      localStorage.removeItem('focus_stats_data');
+      localStorage.setItem('focus_sessions_migrated', '1');
+      try { localStorage.setItem(this.storageKey, JSON.stringify(list)); } catch (e) {}
+    }
+    return list.filter((s) => s && s.id && OV_TYPE[s.type] && s.seconds > 0 && s.end > 0).sort((a, b) => a.end - b.end);
+  }
 
-    if (totalHoursEl) {
-      const hours = (this.data.totalMinutes / 60).toFixed(1);
-      totalHoursEl.textContent = `${hours} س`;
-    }
-    if (totalSessionsEl) {
-      totalSessionsEl.textContent = this.data.completedSessions;
-    }
-    if (streakEl) {
-      streakEl.textContent = `${this.data.streakDays} أيام`;
-    }
-    if (completionRateEl) {
-      completionRateEl.textContent = '94%';
-    }
+  save() {
+    if (this.sessions.length > 5000) this.sessions = this.sessions.slice(-5000);
+    try { localStorage.setItem(this.storageKey, JSON.stringify(this.sessions)); } catch (e) {}
+  }
 
+  merge(list) {
+    if (!Array.isArray(list)) return 0;
+    const ids = new Set(this.sessions.map((s) => s.id));
+    let added = 0;
+    list.forEach((s) => {
+      if (!s || !s.id || ids.has(s.id) || !OV_TYPE[s.type] || !(s.seconds > 0) || !(s.end > 0)) return;
+      this.sessions.push({ id: String(s.id), type: s.type, seconds: Math.round(s.seconds), end: s.end, src: s.src === 'app' ? 'app' : 'web' });
+      ids.add(s.id);
+      added++;
+    });
+    if (added) { this.sessions.sort((a, b) => a.end - b.end); this.save(); }
+    return added;
+  }
+
+  /* ---------- phone sync ---------- */
+  // The phone keeps the full history; when connected it is the one recording sessions
+  static phoneOwnsTimer() {
+    const loc = window.location || {};
+    return !!(window.focusWS && window.focusWS.isConnected) || (loc.protocol === 'http:' && loc.port === '8080');
+  }
+
+  onPhoneHistory(list) {
+    this.merge(list);
+    // Send sessions that were recorded on this website and the phone doesn't have yet
+    const phoneIds = new Set((list || []).map((s) => s && s.id));
+    const missing = this.sessions.filter((s) => s.src === 'web' && !phoneIds.has(s.id));
+    if (missing.length && window.focusWS) window.focusWS.send('UPLOAD_SESSIONS', { sessions: missing });
+    this.lastPhoneSync = Date.now();
+    localStorage.setItem('overview_phone_sync', String(this.lastPhoneSync));
+    this.render(false);
+  }
+
+  onPhoneSessions(list) {
+    this.merge(list);
+    this.lastPhoneSync = Date.now();
+    localStorage.setItem('overview_phone_sync', String(this.lastPhoneSync));
+    this.render(false);
+  }
+
+  // Called by the timer when a session/break finishes on this website
+  recordSession(mode, seconds) {
+    if (!OV_TYPE[mode] || !(seconds >= 60)) return;
+    if (FocusStats.phoneOwnsTimer()) return;      // the phone records it and sends it back
+    const now = Date.now();
+    const entry = { id: 'w-' + now + '-' + Math.floor(Math.random() * 1e5), type: mode, seconds: Math.round(seconds), end: now, src: 'web' };
+    this.sessions.push(entry);
+    this.save();
+    if (window.focusWS && window.focusWS.isConnected) window.focusWS.send('UPLOAD_SESSIONS', { sessions: [entry] });
+    this.render(false);
+  }
+
+  /* ---------- helpers ---------- */
+  static dayKey(d) {
+    const x = new Date(d);
+    return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+  }
+  static startOfDay(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); return x; }
+  static addDays(d, n) { const x = new Date(d); x.setDate(x.getDate() + n); return x; }
+  static isFocus(s) { return s.type === 'focus' || s.type === 'free'; }
+  static num(n) { return Number(n).toLocaleString('ar-EG'); }
+
+  static dur(seconds) {
+    const m = Math.round(seconds / 60);
+    if (m < 60) return FocusStats.num(m) + ' د';
+    const h = Math.floor(m / 60), r = m % 60;
+    return r ? `${FocusStats.num(h)} س ${FocusStats.num(r)} د` : `${FocusStats.num(h)} س`;
+  }
+  static shortDur(seconds) {
+    const m = Math.round(seconds / 60);
+    if (m < 60) return FocusStats.num(m) + ' د';
+    const h = m / 60;
+    return FocusStats.num(h >= 10 ? Math.round(h) : Math.round(h * 10) / 10) + ' س';
+  }
+
+  sum(from, to) {
+    const r = { focus: 0, breaks: 0, sessions: 0, days: new Set() };
+    this.sessions.forEach((s) => {
+      if (s.end < from || s.end >= to) return;
+      if (FocusStats.isFocus(s)) { r.focus += s.seconds; r.sessions++; r.days.add(FocusStats.dayKey(s.end)); }
+      else r.breaks += s.seconds;
+    });
+    return r;
+  }
+
+  bounds(range) {
+    const tomorrow = FocusStats.addDays(FocusStats.startOfDay(Date.now()), 1).getTime();
+    const cfg = OV_RANGES[range];
+    if (!cfg.days) {
+      const first = this.sessions.length ? Math.min(...this.sessions.map((s) => s.end)) : Date.now();
+      return { from: FocusStats.startOfDay(first).getTime(), to: tomorrow, prevFrom: null };
+    }
+    const from = FocusStats.addDays(new Date(tomorrow), -cfg.days).getTime();
+    const prevFrom = FocusStats.addDays(new Date(from), -cfg.days).getTime();
+    return { from, to: tomorrow, prevFrom };
+  }
+
+  focusDays() {
+    const set = new Set();
+    this.sessions.forEach((s) => { if (FocusStats.isFocus(s)) set.add(FocusStats.dayKey(s.end)); });
+    return set;
+  }
+
+  streaks() {
+    const days = this.focusDays();
+    let d = FocusStats.startOfDay(Date.now());
+    if (!days.has(FocusStats.dayKey(d))) d = FocusStats.addDays(d, -1);   // today not started yet
+    let current = 0;
+    while (days.has(FocusStats.dayKey(d))) { current++; d = FocusStats.addDays(d, -1); }
+    const sorted = [...days].sort();
+    let best = 0, run = 0, prev = null;
+    sorted.forEach((k) => {
+      const t = new Date(k + 'T00:00:00');
+      run = prev && Math.round((t - prev) / 86400000) === 1 ? run + 1 : 1;
+      best = Math.max(best, run);
+      prev = t;
+    });
+    return { current, best };
+  }
+
+  // Flocus-like score: sessions, daily goal, breaks balance and streak (no tasks in Focus)
+  score(sum, dayCount, streak) {
+    if (!sum.sessions) return 0;
+    const perDay = sum.sessions / dayCount;
+    let pts = Math.min(perDay * 10, 40) + (perDay > 3 ? 10 : 0) + (streak > 2 ? 5 : 0);
+    const ratio = sum.focus ? sum.breaks / sum.focus : 0;
+    if (ratio >= 0.1 && ratio <= 0.4) pts += 10; else if (ratio > 0) pts += 5;
+    let s = pts / 65 * 100;
+    if (streak > 179) s *= 1.2; else if (streak > 89) s *= 1.15; else if (streak > 29) s *= 1.1; else if (streak > 6) s *= 1.05;
+    return Math.min(Math.round(s), 100);
+  }
+
+  delta(prev, cur) {
+    if (prev === null || prev === undefined) return null;
+    if (!prev && !cur) return { sign: 'null', text: '0%' };
+    if (!prev) return { sign: 'plus', text: '+100%' };
+    const p = Math.round((cur - prev) / prev * 100);
+    return { sign: p < 0 ? 'minus' : 'plus', text: (p > 0 ? '+' : '') + FocusStats.num(p) + '%' };
+  }
+
+  /* ---------- rendering ---------- */
+  render(animate) {
+    const root = document.getElementById('overview-root');
+    if (!root) return;
+    document.querySelectorAll('#overview-ranges .ov-range').forEach((b) => b.classList.toggle('active', b.dataset.range === this.range));
+
+    const cfg = OV_RANGES[this.range];
+    const b = this.bounds(this.range);
+    const cur = this.sum(b.from, b.to);
+    const prev = b.prevFrom !== null ? this.sum(b.prevFrom, b.from) : null;
+    const st = this.streaks();
+    const dayCount = Math.max(1, Math.round((b.to - b.from) / 86400000));
+    const curScore = this.score(cur, dayCount, st.current);
+    const prevScore = prev ? this.score(prev, dayCount, Math.max(0, st.current - dayCount)) : null;
+
+    const set = (key, value, delta, descriptor) => {
+      const card = root.querySelector(`.ov-stat.${key}`);
+      if (!card) return;
+      const v = card.querySelector('.ov-value');
+      const wrap = card.querySelector('.ov-delta-wrap');
+      const desc = card.querySelector('.ov-desc');
+      const apply = () => {
+        v.textContent = value;
+        if (wrap) {
+          wrap.hidden = !delta;
+          if (delta) { const d = wrap.querySelector('.ov-delta'); d.textContent = delta.text; d.dataset.sign = delta.sign; }
+        }
+        if (desc) desc.textContent = descriptor !== undefined ? descriptor : (delta ? cfg.vs : '');
+        card.classList.remove('fading');
+      };
+      if (animate) { card.classList.add('fading'); setTimeout(apply, 150); } else apply();
+    };
+
+    set('streak', `${FocusStats.num(st.current)} ${st.current === 1 ? 'يوم' : 'أيام'}`, null, `أطول سلسلة: ${FocusStats.num(st.best)}`);
+    set('focus', FocusStats.dur(cur.focus), prev ? this.delta(prev.focus, cur.focus) : null, undefined);
+    set('score', FocusStats.num(curScore), prev ? this.delta(prevScore, curScore) : null);
+    set('pomos', FocusStats.num(cur.sessions), prev ? this.delta(prev.sessions, cur.sessions) : null);
+    set('break', FocusStats.dur(cur.breaks), prev ? this.delta(prev.breaks, cur.breaks) : null);
+
+    this.renderCalendar();
+    this.renderLog(b);
+    this.renderSource();
     this.drawChart();
+  }
+
+  renderSource() {
+    const el = document.getElementById('overview-source');
+    if (!el) return;
+    const app = this.sessions.filter((s) => s.src === 'app').length;
+    const web = this.sessions.length - app;
+    let sync = 'لم يتصل بالهاتف بعد';
+    if (window.focusWS && window.focusWS.isConnected) sync = 'متصل بالهاتف الآن';
+    else if (this.lastPhoneSync) sync = 'آخر مزامنة مع الهاتف: ' + new Date(this.lastPhoneSync).toLocaleString('ar-EG', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    el.textContent = `من التطبيق: ${FocusStats.num(app)} · من الموقع: ${FocusStats.num(web)} · ${sync}`;
+  }
+
+  /* Focus Calendar — the last 12 months, one square per day */
+  renderCalendar() {
+    const grid = document.getElementById('overview-calendar');
+    const months = document.getElementById('overview-cal-months');
+    if (!grid) return;
+    const perDay = {};
+    this.sessions.forEach((s) => { if (FocusStats.isFocus(s)) { const k = FocusStats.dayKey(s.end); perDay[k] = (perDay[k] || 0) + s.seconds; } });
+    const today = FocusStats.startOfDay(Date.now());
+    // weeks start on Saturday
+    const end = FocusStats.addDays(today, (5 - today.getDay() + 7) % 7);       // Friday of this week
+    const start = FocusStats.addDays(end, -7 * 53 + 1);                         // Saturday 53 weeks back
+    const max = Math.max(3600, ...Object.values(perDay));
+    let html = '';
+    let monthHtml = '';
+    let lastMonth = -1;
+    for (let w = 0; w < 53; w++) {
+      const weekStart = FocusStats.addDays(start, w * 7);
+      if (weekStart.getMonth() !== lastMonth) {
+        lastMonth = weekStart.getMonth();
+        if (w < 51) monthHtml += `<span style="grid-column:${w + 1}">${weekStart.toLocaleDateString('ar-EG', { month: 'short' })}</span>`;
+      }
+      for (let d = 0; d < 7; d++) {
+        const day = FocusStats.addDays(weekStart, d);
+        const k = FocusStats.dayKey(day);
+        const secs = perDay[k] || 0;
+        const future = day > today;
+        const lvl = future ? -1 : secs <= 0 ? 0 : Math.min(4, Math.ceil((secs / max) * 4));
+        const label = `${day.toLocaleDateString('ar-EG', { weekday: 'long', day: 'numeric', month: 'long' })}: ${secs ? FocusStats.dur(secs) : 'لا تركيز'}`;
+        html += `<i class="ov-day l${lvl}${k === FocusStats.dayKey(today) ? ' today' : ''}" style="grid-column:${w + 1};grid-row:${d + 1}" title="${label}"></i>`;
+      }
+    }
+    grid.innerHTML = html;
+    if (months) months.innerHTML = monthHtml;
+  }
+
+  renderLog(b) {
+    const list = document.getElementById('timeline-list');
+    if (!list) return;
+    const items = this.sessions.filter((s) => s.end >= b.from && s.end < b.to).slice(-60).reverse();
+    if (!items.length) {
+      list.innerHTML = '<div class="ov-empty">لا توجد جلسات في هذه الفترة بعد</div>';
+      return;
+    }
+    list.innerHTML = items.map((s) => {
+      const d = new Date(s.end);
+      const isF = FocusStats.isFocus(s);
+      return `<div class="timeline-card${isF ? '' : ' break'}">
+        <div class="timeline-right">
+          <div class="timeline-icon-box">${isF ? OV_ICONS.pomos : OV_ICONS.break}</div>
+          <div class="timeline-info"><h4>${OV_TYPE[s.type]}</h4>
+            <span>${d.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' })} • ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })} • ${s.src === 'app' ? 'من الهاتف' : 'من الموقع'}</span></div>
+        </div>
+        <div class="timeline-duration">${FocusStats.dur(s.seconds)}</div>
+      </div>`;
+    }).join('');
+  }
+
+  /* Focus Trend buckets for the selected range */
+  buckets() {
+    const today = FocusStats.startOfDay(Date.now());
+    const out = [];
+    const add = (from, to, label) => out.push({ from: from.getTime(), to: to.getTime(), label, secs: 0 });
+    const r = this.range;
+    if (r === 'day') {
+      for (let h = 0; h < 24; h++) {
+        const f = new Date(today); f.setHours(h);
+        const t = new Date(today); t.setHours(h + 1);
+        add(f, t, h % 3 === 0 ? FocusStats.num(h) : '');
+      }
+    } else if (r === 'week' || r === 'month') {
+      const n = r === 'week' ? 7 : 30;
+      for (let i = n - 1; i >= 0; i--) {
+        const f = FocusStats.addDays(today, -i);
+        add(f, FocusStats.addDays(f, 1), r === 'week' ? f.toLocaleDateString('ar-EG', { weekday: 'short' }) : FocusStats.num(f.getDate()));
+      }
+    } else if (r === '3m' || r === '6m') {
+      const weeks = r === '3m' ? 13 : 26;
+      for (let i = weeks - 1; i >= 0; i--) {
+        const t = FocusStats.addDays(today, 1 - i * 7);
+        const f = FocusStats.addDays(t, -7);
+        add(f, t, FocusStats.addDays(t, -1).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' }));
+      }
+    } else {
+      let monthsBack = 11;
+      if (r === 'all' && this.sessions.length) {
+        const first = new Date(Math.min(...this.sessions.map((s) => s.end)));
+        monthsBack = Math.max(5, (today.getFullYear() - first.getFullYear()) * 12 + today.getMonth() - first.getMonth());
+      }
+      for (let i = monthsBack; i >= 0; i--) {
+        const f = new Date(today.getFullYear(), today.getMonth() - i, 1);
+        const t = new Date(today.getFullYear(), today.getMonth() - i + 1, 1);
+        add(f, t, f.toLocaleDateString('ar-EG', { month: 'short' }));
+      }
+    }
+    this.sessions.forEach((s) => {
+      if (!FocusStats.isFocus(s)) return;
+      // For "today" spread the session over the hours it covered
+      if (r === 'day') {
+        const start = s.end - s.seconds * 1000;
+        out.forEach((bk) => { const ov = Math.min(bk.to, s.end) - Math.max(bk.from, start); if (ov > 0) bk.secs += ov / 1000; });
+      } else {
+        const bk = out.find((x) => s.end >= x.from && s.end < x.to);
+        if (bk) bk.secs += s.seconds;
+      }
+    });
+    return out;
   }
 
   drawChart() {
     if (!this.canvas) return;
+    const rect = this.canvas.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
     const ctx = this.canvas.getContext('2d');
     const dpr = window.devicePixelRatio || 1;
-    const rect = this.canvas.getBoundingClientRect();
-
-    if (rect.width === 0 || rect.height === 0) return;
-
     this.canvas.width = rect.width * dpr;
     this.canvas.height = rect.height * dpr;
-    ctx.scale(dpr, dpr);
-
-    const w = rect.width;
-    const h = rect.height;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height;
     ctx.clearRect(0, 0, w, h);
+    ctx.direction = 'rtl';
 
-    const arabicDays = ['الأحد', 'الإثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-    const now = new Date();
-    const last7Days = [];
+    const data = this.buckets();
+    const n = data.length;
+    const max = Math.max(...data.map((d) => d.secs), 1800);
+    const top = 22, bottom = 26;
+    const chartH = h - top - bottom;
+    const col = w / n;
+    const barW = Math.max(3, Math.min(34, col * 0.62));
+    const showLabel = (i) => i === n - 1 || n <= 8 || i % Math.ceil(n / 8) === 0;
 
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date();
-      d.setDate(now.getDate() - i);
-      const str = d.toISOString().split('T')[0];
-      const match = this.data.history.find((item) => item.date === str);
-      last7Days.push({
-        label: arabicDays[d.getDay()],
-        minutes: match ? match.minutes : 0
-      });
-    }
+    // guide lines
+    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.lineWidth = 1;
+    [0, 0.5, 1].forEach((p) => { const y = top + chartH * (1 - p); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); });
 
-    const maxMin = Math.max(...last7Days.map((d) => d.minutes), 120);
-    const bottomPadding = 30;
-    const chartHeight = h - bottomPadding - 20;
-    const colWidth = (w - 40) / 7;
-
-    // Draw bars
-    last7Days.forEach((item, idx) => {
-      const x = 20 + idx * colWidth + colWidth * 0.2;
-      const barW = colWidth * 0.6;
-      const barH = (item.minutes / maxMin) * chartHeight;
-      const y = h - bottomPadding - barH;
-
-      // Background track
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.05)';
-      ctx.beginPath();
-      ctx.roundRect(x, 15, barW, chartHeight, 8);
-      ctx.fill();
-
-      // Active gradient bar
-      const grad = ctx.createLinearGradient(0, y, 0, y + barH);
-      grad.addColorStop(0, '#7c71f5');
-      grad.addColorStop(1, '#5146D8');
-
-      ctx.fillStyle = grad;
-      ctx.beginPath();
-      ctx.roundRect(x, y, barW, barH, 8);
-      ctx.fill();
-
-      // Minutes label above bar
-      if (item.minutes > 0) {
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+    data.forEach((d, i) => {
+      // RTL: oldest on the right, newest on the left
+      const cx = w - (i + 0.5) * col;
+      const x = cx - barW / 2;
+      const bh = d.secs > 0 ? Math.max(3, (d.secs / max) * chartH) : 0;
+      const y = top + chartH - bh;
+      if (bh) {
+        const g = ctx.createLinearGradient(0, y, 0, y + bh);
+        g.addColorStop(0, '#7c71f5');
+        g.addColorStop(1, '#5146D8');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        if (ctx.roundRect) ctx.roundRect(x, y, barW, bh, Math.min(6, barW / 2)); else ctx.rect(x, y, barW, bh);
+        ctx.fill();
+        if (d.secs >= 60 && showLabel(i)) {
+          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.font = '600 11px Tajawal, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText(FocusStats.shortDur(d.secs), cx, y - 6);
+        }
+      }
+      if (d.label) {
+        ctx.fillStyle = 'rgba(255,255,255,0.55)';
         ctx.font = '11px Tajawal, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`${item.minutes} د`, x + barW / 2, y - 6);
+        ctx.fillText(d.label, cx, h - 8);
       }
-
-      // Day label
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.6)';
-      ctx.font = '12px Tajawal, sans-serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(item.label, x + barW / 2, h - 8);
     });
   }
 }

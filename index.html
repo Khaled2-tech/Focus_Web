@@ -238,23 +238,73 @@
         </div>
       </section>
 
-      <!-- Overview: stats + session history -->
+      <!-- Overview: Flocus "Stats" style, data from the phone app + this website -->
       <section class="settings-section" data-section="timeline">
-        <h2 class="s-title">نظرة عامة</h2>
-        <p class="s-sub">إحصائيات تركيزك وسجل جلسات المذاكرة والاستراحات.</p>
-        <div class="stats-grid">
-          <div class="stat-card"><div id="stat-total-hours" class="stat-value">0 س</div><div class="stat-label">إجمالي ساعات التركيز</div></div>
-          <div class="stat-card"><div id="stat-total-sessions" class="stat-value">0</div><div class="stat-label">جلسات مكتملة</div></div>
-          <div class="stat-card"><div id="stat-streak" class="stat-value">0</div><div class="stat-label">أيام متتالية</div></div>
-          <div class="stat-card"><div id="stat-completion-rate" class="stat-value">—</div><div class="stat-label">معدل الالتزام</div></div>
-        </div>
-        <div class="s-card">
-          <h3 class="s-card-title">دقائق التركيز خلال آخر 7 أيام</h3>
-          <div class="chart-canvas-wrapper"><canvas id="weekly-chart-canvas"></canvas></div>
-        </div>
-        <div class="s-card">
-          <h3 class="s-card-title">سجل الجلسات</h3>
-          <div id="timeline-list" class="timeline-list"></div>
+        <div id="overview-root">
+          <h2 class="s-title">نظرة عامة</h2>
+          <p class="s-sub">تعرّف على أنماط تركيزك وطوّر طريقة مذاكرتك.</p>
+          <div id="overview-ranges" class="ov-ranges">
+            <button type="button" class="ov-range" data-range="day">اليوم</button>
+            <button type="button" class="ov-range" data-range="week">الأسبوع</button>
+            <button type="button" class="ov-range" data-range="month">الشهر</button>
+            <button type="button" class="ov-range" data-range="3m">3 أشهر</button>
+            <button type="button" class="ov-range" data-range="6m">6 أشهر</button>
+            <button type="button" class="ov-range" data-range="1y">سنة</button>
+            <button type="button" class="ov-range" data-range="all">كل الوقت</button>
+          </div>
+          <div class="ov-grid">
+            <div class="ov-stat streak">
+              <div class="ov-title">السلسلة الحالية</div>
+              <div class="ov-icon" data-ov-icon="streak"></div>
+              <div class="ov-value">—</div>
+              <div class="ov-desc"></div>
+            </div>
+            <div class="ov-stat focus">
+              <div class="ov-title">وقت التركيز</div>
+              <div class="ov-icon" data-ov-icon="focus"></div>
+              <div class="ov-value">—</div>
+              <div class="ov-delta-wrap" hidden><span data-ov-icon="delta"></span><span class="ov-delta"></span></div>
+              <div class="ov-desc"></div>
+            </div>
+            <div class="ov-stat score">
+              <div class="ov-title">نقاط التركيز</div>
+              <div class="ov-icon" data-ov-icon="score"></div>
+              <div class="ov-value">—</div>
+              <div class="ov-delta-wrap" hidden><span data-ov-icon="delta"></span><span class="ov-delta"></span></div>
+              <div class="ov-desc"></div>
+            </div>
+            <div class="ov-stat pomos">
+              <div class="ov-title">الجلسات</div>
+              <div class="ov-icon" data-ov-icon="pomos"></div>
+              <div class="ov-value">—</div>
+              <div class="ov-delta-wrap" hidden><span data-ov-icon="delta"></span><span class="ov-delta"></span></div>
+              <div class="ov-desc"></div>
+            </div>
+            <div class="ov-stat break">
+              <div class="ov-title">وقت الاستراحة</div>
+              <div class="ov-icon" data-ov-icon="break"></div>
+              <div class="ov-value">—</div>
+              <div class="ov-delta-wrap" hidden><span data-ov-icon="delta"></span><span class="ov-delta"></span></div>
+              <div class="ov-desc"></div>
+            </div>
+          </div>
+          <div class="ov-group">
+            <h4 class="ov-chart-title">تقويم التركيز</h4>
+            <div class="ov-calendar-wrap">
+              <div id="overview-cal-months" class="ov-cal-months"></div>
+              <div id="overview-calendar" class="ov-calendar"></div>
+              <div class="ov-cal-legend"><span>أقل</span><i class="ov-day l0"></i><i class="ov-day l1"></i><i class="ov-day l2"></i><i class="ov-day l3"></i><i class="ov-day l4"></i><span>أكثر</span></div>
+            </div>
+          </div>
+          <div class="ov-group">
+            <h4 class="ov-chart-title">اتجاه التركيز</h4>
+            <div class="ov-chart-wrap"><canvas id="stats-trend-canvas"></canvas></div>
+          </div>
+          <div class="ov-group">
+            <h4 class="ov-chart-title">سجل الجلسات</h4>
+            <div id="timeline-list" class="timeline-list"></div>
+          </div>
+          <p id="overview-source" class="ov-source"></p>
         </div>
       </section>
       <!-- Timeline (start → end, where are we now) -->
@@ -336,7 +386,6 @@
   <script src="js/themes.js"></script>
   <script src="js/ambience.js"></script>
   <script src="js/stats.js"></script>
-  <script src="js/timeline.js"></script>
   <script src="js/quotes.js"></script>
   <script src="js/roadmap.js"></script>
   <script src="js/app.js"></script>

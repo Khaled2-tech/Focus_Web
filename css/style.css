@@ -526,3 +526,52 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
   .rm-date { width: 100%; }
   .rm-tick em { font-size: 10px; }
 }
+
+/* ---------- Overview (Flocus "Stats" style) ---------- */
+.ov-ranges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
+.ov-range { font-size: 13px; font-weight: 400; padding: 10px 10px; min-width: 0; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; transition: background .2s ease, border-color .2s ease; }
+.ov-range:hover { border-color: rgba(255, 255, 255, 0.4); }
+.ov-range.active { background: linear-gradient(86deg, #642EEA 6.82%, #290682 98.74%); border-color: #000; }
+.ov-grid { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
+.ov-stat { position: relative; flex: 1 1 30%; max-width: 180px; min-width: 140px; min-height: 128px; border-radius: 16px; padding: 16px 14px; }
+.ov-stat.score { background: linear-gradient(86deg, #290682 6.82%, #642EEA 98.74%); }
+.ov-stat.focus { background: linear-gradient(228deg, #FFD900 2.27%, #FF6200 86.82%); }
+.ov-stat.pomos { background: linear-gradient(228deg, #0DF 2.27%, #0640A5 86.82%); }
+.ov-stat.streak { background: linear-gradient(228deg, #FF9000 2.27%, #F00 86.82%); }
+.ov-stat.break { background: linear-gradient(228deg, #FF8ED4 2.27%, #FF009D 86.82%); }
+.ov-title { font-size: 14px; font-weight: 500; margin-bottom: 6px; padding-left: 26px; }
+.ov-icon { position: absolute; top: 12px; left: 14px; }
+.ov-icon svg { transform: scale(1.2); transform-origin: top left; }
+.ov-value { font-family: var(--digit-font); font-size: 16px; font-weight: 700; letter-spacing: -0.02em; margin-bottom: 24px; transition: opacity .15s linear; }
+.ov-delta-wrap { display: flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 600; transition: opacity .15s linear; }
+.ov-delta-wrap[hidden] { display: none; }
+.ov-delta-wrap svg { transform: scaleX(-1); }
+.ov-delta-wrap:has(.ov-delta[data-sign="minus"]) svg { transform: scale(-1, -1); }
+.ov-desc { font-size: 12px; font-weight: 600; margin-top: 4px; transition: opacity .15s linear; }
+.ov-stat.fading .ov-value, .ov-stat.fading .ov-delta-wrap, .ov-stat.fading .ov-desc { opacity: 0; }
+.ov-group { margin-bottom: 28px; }
+.ov-chart-title { font-size: 24px; font-weight: 700; margin-bottom: 14px; }
+.ov-chart-wrap { height: 240px; }
+#stats-trend-canvas { width: 100%; height: 100%; }
+.ov-calendar-wrap { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 16px 18px 14px; }
+.ov-cal-months { display: grid; grid-template-columns: repeat(53, 1fr); font-size: 11px; color: var(--muted); margin-bottom: 6px; white-space: nowrap; }
+.ov-calendar { display: grid; grid-template-columns: repeat(53, 1fr); grid-template-rows: repeat(7, auto); gap: 3px; }
+.ov-day { display: block; aspect-ratio: 1; border-radius: 3px; background: rgba(255, 255, 255, 0.07); }
+.ov-day.l-1 { background: transparent; }
+.ov-day.l1 { background: rgba(81, 70, 216, 0.40); }
+.ov-day.l2 { background: rgba(97, 86, 232, 0.65); }
+.ov-day.l3 { background: #6d63f0; }
+.ov-day.l4 { background: #9d95ff; }
+.ov-day.today { outline: 1.5px solid #fff; outline-offset: 0; }
+.ov-cal-legend { display: flex; align-items: center; gap: 4px; justify-content: flex-start; margin-top: 12px; font-size: 11px; color: var(--muted); }
+.ov-cal-legend .ov-day { width: 11px; }
+.ov-cal-legend span { margin: 0 4px; }
+.ov-empty { text-align: center; color: var(--muted); padding: 28px; }
+.ov-source { font-size: 12.5px; color: var(--muted); margin-top: 6px; }
+.timeline-icon-box svg { transform: scale(1.2); }
+@media (max-width: 600px) {
+  .ov-stat { flex-basis: 40%; max-width: none; }
+  .ov-calendar { gap: 2px; }
+  .ov-day { border-radius: 2px; }
+  .ov-cal-months { font-size: 9px; }
+}

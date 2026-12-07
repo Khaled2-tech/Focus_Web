@@ -155,6 +155,8 @@ class FocusTimer {
     clearInterval(this.intervalId);
     this.intervalId = null;
     this.state = 'idle';
+    // Free focus has no end: resetting the clock is what saves the session
+    if (this.mode === 'free' && this.freeSeconds >= 60 && window.focusStats) window.focusStats.recordSession('free', this.freeSeconds);
     if (this.mode === 'free') this.freeSeconds = 0;
     else this.remainingSeconds = this.totalSeconds;
     this.updatePlayPauseIcon(false);
@@ -198,9 +200,9 @@ class FocusTimer {
       // Silence the ambient sounds first, then play the alert right after
       window.dispatchEvent(new CustomEvent('focus:session-ending', { detail: { mode: this.mode } }));
       setTimeout(() => this.playChime(), 180);
-      const durationMin = this.mode === 'free' ? Math.round(this.freeSeconds / 60) : Math.round(this.totalSeconds / 60);
-      if (window.focusStats) window.focusStats.recordSession(this.mode, durationMin);
-      if (window.focusTimeline) window.focusTimeline.addEntry(this.mode, durationMin);
+      const secs = this.mode === 'free' ? this.freeSeconds : this.totalSeconds;
+      if (window.focusStats) window.focusStats.recordSession(this.mode, secs);
+      else this._pendingRecord = { mode: this.mode, secs };   // stats not started yet (page restore)
     }
 
     const finished = this.mode;

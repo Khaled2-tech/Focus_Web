@@ -67,6 +67,7 @@ class FocusWebSocket {
       this.ws.onclose = () => {
         this.isConnected = false;
         this.updateStatus(false, 'غير متصل (يعمل محلياً)');
+        if (window.focusStats) window.focusStats.renderSource();
         this.scheduleReconnect();
       };
 
@@ -106,6 +107,12 @@ class FocusWebSocket {
         if (window.focusThemes && msg.payload && msg.payload.themeId) {
           window.focusThemes.applyThemeById(msg.payload.themeId);
         }
+        break;
+      case 'HISTORY':
+        if (window.focusStats && msg.payload) window.focusStats.onPhoneHistory(msg.payload.sessions || []);
+        break;
+      case 'SESSIONS_ADDED':
+        if (window.focusStats && msg.payload) window.focusStats.onPhoneSessions(msg.payload.sessions || []);
         break;
       case 'PONG':
         break;
