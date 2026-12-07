@@ -1,7 +1,7 @@
 /* ============================================================
    Focus — Quotes (اقتباسات)
    Same behaviour as Flocus "Quotes":
-   • one quote per day, refreshed at midnight
+   • a new quote every 12 hours (at 12:00 AM and 12:00 PM local time)
    • Home shows a quote from the chosen category
    • Focus mode always shows a Motivational quote
    • changing the category picks a new quote right away (fade)
@@ -190,7 +190,9 @@ class FocusQuotes {
   }
 
   shouldRefresh() {
-    const next = parseInt(localStorage.getItem('quote_next') || '0', 10);
+    let next = parseInt(localStorage.getItem('quote_next') || '0', 10);
+    const boundary = new Date(); boundary.setHours(boundary.getHours() < 12 ? 12 : 24, 0, 0, 0);
+    if (next > boundary.getTime()) { next = boundary.getTime(); localStorage.setItem('quote_next', String(next)); }
     return !next || next <= Date.now();
   }
 
@@ -198,8 +200,9 @@ class FocusQuotes {
     let home = null; let focus = null;
     try { home = JSON.parse(localStorage.getItem('quote_current')); focus = JSON.parse(localStorage.getItem('quote_current_focus')); } catch (e) {}
     if (this.shouldRefresh() || !home || !focus || !FOCUS_QUOTES.some((q) => q.c === home.c)) {
-      const midnight = new Date(); midnight.setHours(24, 0, 0, 0);
-      localStorage.setItem('quote_next', String(midnight.getTime()));
+      const next = new Date();
+      next.setHours(next.getHours() < 12 ? 12 : 24, 0, 0, 0);
+      localStorage.setItem('quote_next', String(next.getTime()));
       home = this.random(this.settings.tags);
       focus = this.random('Motivational');
       localStorage.setItem('quote_current', JSON.stringify(home));
