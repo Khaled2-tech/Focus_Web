@@ -36,6 +36,16 @@ class FocusStats {
     this.range = localStorage.getItem('overview_range') || 'day';
     if (!OV_RANGES[this.range]) this.range = 'day';
     this.canvas = document.getElementById('stats-trend-canvas');
+    this.curveCanvas = document.getElementById('stats-curve-canvas');
+    this.curveTip = document.getElementById('ov-curve-tip');
+    this.curvePts = [];
+    if (this.curveCanvas) {
+      const hover = (e) => this.curveHover(e);
+      this.curveCanvas.addEventListener('mousemove', hover);
+      this.curveCanvas.addEventListener('click', hover);
+      this.curveCanvas.addEventListener('touchstart', (e) => hover(e.touches[0]), { passive: true });
+      this.curveCanvas.addEventListener('mouseleave', () => { if (this.curveTip) this.curveTip.hidden = true; });
+    }
     document.querySelectorAll('#overview-root [data-ov-icon]').forEach((el) => { el.innerHTML = OV_ICONS[el.dataset.ovIcon] || ''; });
     this.lastPhoneSync = parseInt(localStorage.getItem('overview_phone_sync') || '0', 10) || 0;
 
@@ -46,7 +56,7 @@ class FocusStats {
         this.render(true);
       });
     });
-    window.addEventListener('resize', () => this.drawChart());
+    window.addEventListener('resize', () => { this.drawChart(); this.drawCurve(); });
     setInterval(() => this.render(false), 60000);   // "today" rolls over at midnight
     this.render(true);
   }
@@ -260,6 +270,7 @@ class FocusStats {
     this.renderLog(b);
     this.renderSource();
     this.drawChart();
+    this.drawCurve();
   }
 
   renderSource() {
@@ -436,6 +447,125 @@ class FocusStats {
         ctx.fillText(d.label, cx, h - 8);
       }
     });
+  }
+
+  /* Focus curve — same look as the Flocus "Focus Trend" line chart:
+     smooth line (tension .3), purple #7432FF, gradient fill, dots, value labels */
+  drawCurve() {
+    const cv = this.curveCanvas;
+    if (!cv) return;
+    const rect = cv.getBoundingClientRect();
+    if (rect.width === 0 || rect.height === 0) return;
+    if (this.curveTip) this.curveTip.hidden = true;
+    const ctx = cv.getContext('2d');
+    const dpr = window.devicePixelRatio || 1;
+    cv.width = rect.width * dpr;
+    cv.height = rect.height * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const w = rect.width, h = rect.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const data = this.buckets();
+    const n = data.length;
+    const narrow = w < 520;
+    const padTop = 28, padSide = narrow ? 22 : 40;
+    const tickSize = narrow ? 13 : 20;
+    const padBottom = tickSize + 16;
+    const chartH = h - padTop - padBottom;
+    const chartW = w - padSide * 2;
+    const max = Math.max(...data.map((d) => d.secs), 60);
+    // RTL: oldest on the right, newest on the left (same as the bar chart)
+    const pts = data.map((d, i) => ({
+      x: n === 1 ? w / 2 : w - padSide - (i / (n - 1)) * chartW,
+      y: padTop + chartH - (d.secs / max) * chartH,
+      d
+    }));
+    // Chart.js splineCurve control points (tension 0.3), clamped to the chart area
+    const t = 0.3;
+    pts.forEach((p, i) => {
+      const prev = pts[i - 1] || p, next = pts[i + 1] || p;
+      const d01 = Math.hypot(p.x - prev.x, p.y - prev.y);
+      const d12 = Math.hypot(next.x - p.x, next.y - p.y);
+      let s01 = d01 / (d01 + d12 || 1), s12 = d12 / (d01 + d12 || 1);
+      s01 = isNaN(s01) ? 0 : s01; s12 = isNaN(s12) ? 0 : s12;
+      const fa = t * s01, fb = t * s12;
+      const bottomY = padTop + chartH;
+      const clamp = (y) => Math.min(bottomY, Math.max(padTop, y));
+      p.cp1x = p.x - fa * (next.x - prev.x); p.cp1y = clamp(p.y - fa * (next.y - prev.y));
+      p.cp2x = p.x + fb * (next.x - prev.x); p.cp2y = clamp(p.y + fb * (next.y - prev.y));
+    });
+    const tracePath = () => {
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i < n; i++) ctx.bezierCurveTo(pts[i - 1].cp2x, pts[i - 1].cp2y, pts[i].cp1x, pts[i].cp1y, pts[i].x, pts[i].y);
+    };
+
+    // gradient fill (Flocus: rgba(108,55,237,.5) → transparent)
+    const g = ctx.createLinearGradient(0, 25, 0, 300);
+    g.addColorStop(0, 'rgba(108, 55, 237, 0.5)');
+    g.addColorStop(1, 'rgba(0, 0, 0, 0)');
+    ctx.beginPath();
+    tracePath();
+    ctx.lineTo(pts[n - 1].x, padTop + chartH);
+    ctx.lineTo(pts[0].x, padTop + chartH);
+    ctx.closePath();
+    ctx.fillStyle = g;
+    ctx.fill();
+
+    // line
+    ctx.beginPath();
+    tracePath();
+    ctx.strokeStyle = 'rgba(116, 50, 255, 1)';
+    ctx.lineWidth = 2;
+    ctx.lineJoin = 'round';
+    ctx.stroke();
+
+    // dots
+    ctx.fillStyle = 'rgba(116, 50, 255, 1)';
+    pts.forEach((p) => { ctx.beginPath(); ctx.arc(p.x, p.y, 3, 0, Math.PI * 2); ctx.fill(); });
+
+    // value labels (Flocus rule: last point, all when ≤ 8, otherwise every ceil(n/8))
+    const step = Math.ceil(n / 8);
+    ctx.fillStyle = '#B1B1B1';
+    ctx.font = `bold ${narrow ? 11 : 13}px Inter, "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'bottom';
+    pts.forEach((p, i) => {
+      if (!(i === n - 1 || n <= 8 || i % step === 0)) return;
+      ctx.fillText(FocusStats.shortDur(p.d.secs), p.x, p.y - 6);
+    });
+
+    // x ticks (Flocus: #4F4F4F, heavy) — skip labels that would overlap
+    ctx.fillStyle = '#4F4F4F';
+    ctx.font = `900 ${tickSize}px Inter, "Helvetica Neue", Helvetica, Arial, sans-serif`;
+    ctx.textBaseline = 'alphabetic';
+    let lastX = null;
+    pts.forEach((p) => {
+      if (!p.d.label) return;
+      const tw = ctx.measureText(p.d.label).width;
+      if (lastX !== null && Math.abs(lastX - p.x) < tw + 8) return;
+      ctx.fillText(p.d.label, p.x, h - 8);
+      lastX = p.x;
+    });
+    this.curvePts = pts;
+  }
+
+  curveHover(e) {
+    const tip = this.curveTip;
+    if (!tip || !this.curvePts.length || !e) return;
+    const r = this.curveCanvas.getBoundingClientRect();
+    const x = e.clientX - r.left;
+    let best = null;
+    this.curvePts.forEach((p) => { if (!best || Math.abs(p.x - x) < Math.abs(best.x - x)) best = p; });
+    if (!best) return;
+    const label = this.range === 'day'
+      ? new Date(best.d.from).toLocaleTimeString('ar-EG', { hour: 'numeric' })
+      : (this.range === '3m' || this.range === '6m' || this.range === 'week' || this.range === 'month')
+        ? new Date(best.d.from).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })
+        : new Date(best.d.from).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
+    tip.innerHTML = `<b>${label}</b>${best.d.secs >= 60 ? FocusStats.dur(best.d.secs) : 'لا تركيز'}`;
+    tip.style.left = best.x + 'px';
+    tip.style.top = best.y + 'px';
+    tip.hidden = false;
   }
 }
 
