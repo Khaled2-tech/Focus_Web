@@ -46,6 +46,7 @@ class FocusThemes {
     // The user's latest pick wins, even if its download was interrupted by a refresh
     this.currentThemeId = localStorage.getItem('pending_theme_id') || localStorage.getItem('active_theme_id') || 'loficlouds';
     this.currentCategory = localStorage.getItem('theme_category') || 'all';
+    this.recent = this.readRecent();
     this.saved = this.readSaved();
     this.objectUrl = null;
     this.loadToken = 0;
@@ -81,6 +82,20 @@ class FocusThemes {
   thumbUrl(t) { return `themes/thumbs/${encodeURIComponent(t.filename.replace(/\.[^.]+$/, ''))}.webp`; }
   readSaved() {
     try { return JSON.parse(localStorage.getItem('saved_theme_ids') || '[]'); } catch (e) { return []; }
+  }
+  readRecent() {
+    let list = [];
+    try { list = JSON.parse(localStorage.getItem('theme_recent_ids') || '[]'); } catch (e) {}
+    if (!Array.isArray(list) || !list.length) {
+      list = [this.currentThemeId, ...this.readSaved()];
+    }
+    return [...new Set(list.filter(Boolean))];
+  }
+  markRecent(id) {
+    const changed = this.recent[0] !== id;
+    this.recent = [id, ...this.recent.filter((x) => x !== id)];
+    localStorage.setItem('theme_recent_ids', JSON.stringify(this.recent));
+    return changed;
   }
   writeSaved() { localStorage.setItem('saved_theme_ids', JSON.stringify(this.saved)); }
 
@@ -127,6 +142,14 @@ class FocusThemes {
       if (this.currentCategory === 'animated') return t.type === 'video';
       return t.category === this.currentCategory;
     });
+    if (this.currentCategory === 'all') {
+      const rank = (id) => { const i = this.recent.indexOf(id); return i === -1 ? Infinity : i; };
+      filtered.sort((a, b) => {
+        const ra = rank(a.id), rb = rank(b.id);
+        if (ra === rb) return this.themes.indexOf(a) - this.themes.indexOf(b);
+        return ra - rb;
+      });
+    }
 
     filtered.forEach((t) => {
       const card = document.createElement('div');
@@ -241,6 +264,7 @@ class FocusThemes {
     localStorage.setItem('active_theme_id', theme.id);
     localStorage.setItem('active_theme_thumb', this.thumbUrl(theme));
     document.querySelectorAll('.theme-card').forEach((c) => c.classList.toggle('active', c.dataset.id === theme.id));
+    if (this.markRecent(theme.id) && this.currentCategory === 'all' && !Object.keys(this.downloads).length) this.renderGrid();
 
     this.setBackground(theme, src);
     this.updatePreview(theme, src, false);

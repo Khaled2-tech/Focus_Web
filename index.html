@@ -251,6 +251,7 @@
             <button type="button" class="ov-range" data-range="6m">6 أشهر</button>
             <button type="button" class="ov-range" data-range="1y">سنة</button>
             <button type="button" class="ov-range" data-range="all">كل الوقت</button>
+            <button type="button" class="ov-range ov-range-custom" data-range="custom"><span class="ov-custom-label">وقت محدد</span><input id="overview-custom-date" class="ov-date-input" type="date" aria-label="اختر اليوم" tabindex="-1"></button>
           </div>
           <div class="ov-grid">
             <div class="ov-stat streak">
@@ -357,7 +358,6 @@
         <div class="s-title-row">
           <h2 class="s-title">الإعدادات</h2>
           <button id="btn-save-settings" class="btn-save" type="button">
-            <svg xmlns="http://www.w3.org/2000/svg" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
             <span>حفظ</span>
           </button>
         </div>
@@ -396,7 +396,10 @@
           </div>
         </div>
         <div class="s-card">
-          <h3 class="s-card-title">الاتصال بهاتف Android</h3>
+          <div class="s-card-head">
+            <h3 class="s-card-title">الاتصال بالهاتف</h3>
+            <div class="phone-state" aria-live="polite"><span id="settings-phone-dot" class="status-dot"></span><span id="settings-phone-text">غير متصل</span></div>
+          </div>
           <div class="s-row">
             <div class="s-label"><h5>عنوان خادم الهاتف</h5><p>مثل ws://Focus.Local:8080/ws</p></div>
             <input id="setting-ws-url" type="text" class="text-input" dir="ltr" value="ws://Focus.Local:8080/ws">

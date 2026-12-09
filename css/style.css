@@ -247,7 +247,7 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
 .s-title-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 6px; }
 .s-title-row .s-title { margin-bottom: 0; }
 .btn-save {
-  display: inline-flex; align-items: center; gap: 7px; height: 40px; padding: 0 20px; border-radius: 12px;
+  display: inline-flex; align-items: center; justify-content: center; text-align: center; line-height: 1; height: 40px; min-width: 96px; padding: 0 20px; border-radius: 12px;
   background: linear-gradient(135deg, #6C5CF5 0%, #5146D8 100%); color: #fff; font-family: inherit; font-size: 15px; font-weight: 700;
   border: 1px solid rgba(255, 255, 255, 0.14); box-shadow: 0 6px 18px rgba(81, 70, 216, 0.35); cursor: pointer;
   transition: transform .15s ease, box-shadow .2s ease, background .2s ease, opacity .2s ease;
@@ -266,6 +266,11 @@ input[type="range"]::-moz-range-thumb { width: 14px; height: 14px; border: none;
 .s-card { background: var(--card); border: 1px solid var(--card-border); border-radius: 14px; padding: 22px 26px; margin-bottom: 16px; }
 .s-card-title { font-size: 17px; font-weight: 700; margin-bottom: 14px; }
 .s-card-title.big { font-size: 21px; }
+.s-card-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.s-card-head .s-card-title { margin-bottom: 0; }
+.phone-state { display: inline-flex; align-items: center; gap: 8px; padding: 6px 12px; border-radius: 999px; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.12); font-size: 13px; font-weight: 600; white-space: nowrap; }
+.phone-state .status-dot { background: #ef4444; box-shadow: 0 0 8px rgba(239, 68, 68, 0.65); }
+.phone-state .status-dot.connected { background: #22c55e; box-shadow: 0 0 8px rgba(34, 197, 94, 0.7); }
 .s-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 0; border-top: 1px solid rgba(255, 255, 255, 0.05); }
 .s-card-title + .s-row, .s-card > .s-row:first-child { border-top: none; }
 .s-row.end { justify-content: flex-end; border-top: none; }
@@ -552,6 +557,8 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 .ov-ranges { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 24px; }
 .ov-range { font-size: 13px; font-weight: 400; padding: 10px 10px; min-width: 0; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.18); color: #fff; transition: background .2s ease, border-color .2s ease; }
 .ov-range:hover { border-color: rgba(255, 255, 255, 0.4); }
+.ov-range-custom { position: relative; }
+.ov-date-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; pointer-events: none; border: 0; padding: 0; color-scheme: dark; }
 .ov-range.active { background: linear-gradient(86deg, #642EEA 6.82%, #290682 98.74%); border-color: #000; }
 .ov-grid { display: flex; flex-wrap: wrap; gap: 16px; margin-bottom: 28px; }
 .ov-stat { position: relative; flex: 1 1 30%; max-width: 180px; min-width: 140px; min-height: 128px; border-radius: 16px; padding: 16px 14px; }

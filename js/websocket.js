@@ -22,6 +22,8 @@ class FocusWebSocket {
     this.statusDot = document.getElementById('sidebar-status-dot');
     this.statusText = document.getElementById('sidebar-status-text');
     this.headerConnText = document.getElementById('header-conn-text');
+    this.phoneDot = document.getElementById('settings-phone-dot');
+    this.phoneText = document.getElementById('settings-phone-text');
 
     this.connect();
   }
@@ -135,6 +137,8 @@ class FocusWebSocket {
     if (this.headerConnText) {
       this.headerConnText.textContent = text;
     }
+    if (this.phoneDot) this.phoneDot.classList.toggle('connected', !!connected);
+    if (this.phoneText) this.phoneText.textContent = connected ? 'متصل' : 'غير متصل';
   }
 }
 

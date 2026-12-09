@@ -22,7 +22,8 @@ const OV_RANGES = {
   '3m': { days: 90,  vs: 'عن الأشهر الثلاثة السابقة' },
   '6m': { days: 180, vs: 'عن الأشهر الستة السابقة' },
   '1y': { days: 365, vs: 'عن العام السابق' },
-  all:  { days: null, vs: '' }
+  all:  { days: null, vs: '' },
+  custom: { days: 1, vs: 'عن اليوم السابق' }
 };
 
 const OV_TYPE = {
@@ -49,8 +50,24 @@ class FocusStats {
     document.querySelectorAll('#overview-root [data-ov-icon]').forEach((el) => { el.innerHTML = OV_ICONS[el.dataset.ovIcon] || ''; });
     this.lastPhoneSync = parseInt(localStorage.getItem('overview_phone_sync') || '0', 10) || 0;
 
+    this.customDay = localStorage.getItem('overview_custom_day') || '';
+    if (this.range === 'custom' && !this.customDay) this.range = 'day';
+    this.dateInput = document.getElementById('overview-custom-date');
+    if (this.dateInput) {
+      this.dateInput.addEventListener('click', (e) => e.stopPropagation());
+      this.dateInput.addEventListener('change', () => {
+        const v = this.dateInput.value;
+        if (!v) return;
+        this.customDay = v;
+        localStorage.setItem('overview_custom_day', v);
+        this.range = 'custom';
+        localStorage.setItem('overview_range', 'custom');
+        this.render(true);
+      });
+    }
     document.querySelectorAll('#overview-ranges .ov-range').forEach((b) => {
       b.addEventListener('click', () => {
+        if (b.dataset.range === 'custom') { this.openDayPicker(); return; }
         this.range = b.dataset.range;
         localStorage.setItem('overview_range', this.range);
         this.render(true);
@@ -172,7 +189,24 @@ class FocusStats {
     return r;
   }
 
+  openDayPicker() {
+    const inp = this.dateInput;
+    if (!inp) return;
+    inp.max = FocusStats.dayKey(Date.now());
+    inp.value = this.customDay || inp.max;
+    try { if (inp.showPicker) { inp.showPicker(); return; } } catch (e) {}
+    inp.focus(); inp.click();
+  }
+
+  customStart() {
+    return this.customDay ? new Date(this.customDay + 'T00:00:00') : FocusStats.startOfDay(Date.now());
+  }
+
   bounds(range) {
+    if (range === 'custom') {
+      const from = this.customStart();
+      return { from: from.getTime(), to: FocusStats.addDays(from, 1).getTime(), prevFrom: FocusStats.addDays(from, -1).getTime() };
+    }
     const tomorrow = FocusStats.addDays(FocusStats.startOfDay(Date.now()), 1).getTime();
     const cfg = OV_RANGES[range];
     if (!cfg.days) {
@@ -232,6 +266,10 @@ class FocusStats {
     const root = document.getElementById('overview-root');
     if (!root) return;
     document.querySelectorAll('#overview-ranges .ov-range').forEach((b) => b.classList.toggle('active', b.dataset.range === this.range));
+    const cl = document.querySelector('#overview-ranges .ov-custom-label');
+    if (cl) cl.textContent = this.range === 'custom' && this.customDay
+      ? this.customStart().toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' })
+      : 'وقت محدد';
 
     const cfg = OV_RANGES[this.range];
     const b = this.bounds(this.range);
@@ -343,11 +381,11 @@ class FocusStats {
 
   /* Focus Trend buckets for the selected range */
   buckets() {
-    const today = FocusStats.startOfDay(Date.now());
+    const r = this.range;
+    const today = r === 'custom' ? this.customStart() : FocusStats.startOfDay(Date.now());
     const out = [];
     const add = (from, to, label) => out.push({ from: from.getTime(), to: to.getTime(), label, secs: 0 });
-    const r = this.range;
-    if (r === 'day') {
+    if (r === 'day' || r === 'custom') {
       for (let h = 0; h < 24; h++) {
         const f = new Date(today); f.setHours(h);
         const t = new Date(today); t.setHours(h + 1);
@@ -381,7 +419,7 @@ class FocusStats {
     this.sessions.forEach((s) => {
       if (!FocusStats.isFocus(s)) return;
       // For "today" spread the session over the hours it covered
-      if (r === 'day') {
+      if (r === 'day' || r === 'custom') {
         const start = s.end - s.seconds * 1000;
         out.forEach((bk) => { const ov = Math.min(bk.to, s.end) - Math.max(bk.from, start); if (ov > 0) bk.secs += ov / 1000; });
       } else {
@@ -557,7 +595,7 @@ class FocusStats {
     let best = null;
     this.curvePts.forEach((p) => { if (!best || Math.abs(p.x - x) < Math.abs(best.x - x)) best = p; });
     if (!best) return;
-    const label = this.range === 'day'
+    const label = (this.range === 'day' || this.range === 'custom')
       ? new Date(best.d.from).toLocaleTimeString('ar-EG', { hour: 'numeric' })
       : (this.range === '3m' || this.range === '6m' || this.range === 'week' || this.range === 'month')
         ? new Date(best.d.from).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })
