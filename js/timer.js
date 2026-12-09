@@ -45,7 +45,7 @@ class FocusTimer {
     if (st.mode !== 'free' && this.isFreeMode) return;
     this.restoring = true;
     if (st.mode !== this.mode) this.setMode(st.mode);
-    this.cycleCount = st.cycleCount || 0;
+    this.cycleCount = (st.cycleCount || 0) % (this.longAfter || 4);
     const passed = st.state === 'running' ? Math.floor((Date.now() - st.savedAt) / 1000) : 0;
     if (st.mode === 'free') {
       this.freeSeconds = (st.free || 0) + passed;
@@ -68,10 +68,42 @@ class FocusTimer {
   }
 
   /* ---------- settings ---------- */
+  readDurations() {
+    this.focusDuration = parseInt(localStorage.getItem('focus_duration') || '25', 10) || 25;
+    this.shortBreakDuration = parseInt(localStorage.getItem('short_break_duration') || '5', 10) || 5;
+    this.longBreakDuration = parseInt(localStorage.getItem('long_break_duration') || '15', 10) || 15;
+    this.longAfter = Math.max(1, Math.min(12, parseInt(localStorage.getItem('long_after') || '4', 10) || 4));
+    if (this.cycleCount >= this.longAfter) this.cycleCount = this.cycleCount % this.longAfter;
+    this.buildCycleDots();
+  }
+
+  autoAdvance(fromMode) {
+    const key = fromMode === 'focus' ? 'auto_short' : fromMode === 'short_break' ? 'auto_study' : fromMode === 'long_break' ? 'auto_long' : null;
+    return !!key && localStorage.getItem(key) !== '0';
+  }
+
+  // Apply new lengths to the current period, keeping the time already spent (same as the phone)
+  applyDurations(local) {
+    this.readDurations();
+    if (this.mode === 'free') { this.updateCycleDots(); return; }
+    const mins = this.mode === 'focus' ? this.focusDuration : this.mode === 'short_break' ? this.shortBreakDuration : this.longBreakDuration;
+    const elapsed = Math.max(0, this.totalSeconds - this.remainingSeconds);
+    this.totalSeconds = mins * 60;
+    this.remainingSeconds = Math.max(local && this.state === 'running' ? 1 : 0, this.totalSeconds - elapsed);
+    if (this.state === 'idle' && elapsed === 0) this.remainingSeconds = this.totalSeconds;
+    this.updateCycleDots();
+    this.render();
+    this.saveState();
+  }
+
+  buildCycleDots() {
+    const wrap = document.getElementById('cycle-dots');
+    if (!wrap || wrap.children.length === this.longAfter) return;
+    wrap.innerHTML = '<span class="cycle-dot"></span>'.repeat(this.longAfter);
+  }
+
   loadSettings() {
-    this.focusDuration = parseInt(localStorage.getItem('focus_duration') || '25', 10);
-    this.shortBreakDuration = parseInt(localStorage.getItem('short_break_duration') || '5', 10);
-    this.longBreakDuration = parseInt(localStorage.getItem('long_break_duration') || '15', 10);
+    this.readDurations();
     this.isFreeMode = localStorage.getItem('focus_mode') === 'free';
     document.body.classList.toggle('free-mode', this.isFreeMode);
     this.setMode(this.isFreeMode ? 'free' : 'focus');
@@ -207,7 +239,7 @@ class FocusTimer {
 
     const finished = this.mode;
     if (this.mode === 'focus') {
-      this.cycleCount = (this.cycleCount + 1) % 4;
+      this.cycleCount = (this.cycleCount + 1) % (this.longAfter || 4);
       this.setMode(this.cycleCount === 0 ? 'long_break' : 'short_break');
     } else if (this.mode === 'short_break' || this.mode === 'long_break') {
       this.setMode('focus');
@@ -216,6 +248,9 @@ class FocusTimer {
     }
 
     if (window.focusWS) window.focusWS.send('SESSION_COMPLETE', { mode: finished });
+    // Auto-advance (same switches as the phone). When the phone runs the timer it advances by itself.
+    const phoneOwns = window.FocusStats && window.FocusStats.phoneOwnsTimer();
+    if (!isSkip && !phoneOwns && finished !== 'free' && this.autoAdvance(finished)) setTimeout(() => this.start(), 400);
   }
 
   updateCycleDots() {
@@ -300,6 +335,13 @@ class FocusTimer {
 
   /* ---------- phone sync ---------- */
   syncFromRemote(data) {
+    if (data.settings && window.FocusSettings) window.FocusSettings.fromPhone(data.settings);
+    // The phone sends mode "pomodoro"/"free" and phase "study"/"short_break"/"long_break"
+    if (data.mode === 'pomodoro' || data.mode === 'free') {
+      data = Object.assign({}, data);
+      if (data.mode === 'free') { data.elapsedSeconds = data.remainingSeconds; delete data.remainingSeconds; }
+      else data.mode = data.phase === 'short_break' ? 'short_break' : data.phase === 'long_break' ? 'long_break' : 'focus';
+    }
     if (data.mode && data.mode !== this.mode) this.setMode(data.mode);
     if (typeof data.remainingSeconds === 'number') this.remainingSeconds = data.remainingSeconds;
     if (typeof data.totalSeconds === 'number') this.totalSeconds = data.totalSeconds;

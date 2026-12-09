@@ -207,26 +207,7 @@ function initAlertSounds() {
 
 /* ---------- Timer & connection settings ---------- */
 function initSettings() {
-  const bindNumber = (id, key, fallback, modes) => {
-    const el = document.getElementById(id);
-    if (!el) return;
-    el.value = localStorage.getItem(key) || fallback;
-    el.addEventListener('change', () => {
-      const v = Math.max(1, parseInt(el.value, 10) || parseInt(fallback, 10));
-      el.value = v;
-      localStorage.setItem(key, String(v));
-      const t = window.focusTimer;
-      if (t && modes.includes(t.mode) && t.state !== 'running') t.loadSettings();
-      else if (t) {
-        t.focusDuration = parseInt(localStorage.getItem('focus_duration') || '25', 10);
-        t.shortBreakDuration = parseInt(localStorage.getItem('short_break_duration') || '5', 10);
-        t.longBreakDuration = parseInt(localStorage.getItem('long_break_duration') || '15', 10);
-      }
-    });
-  };
-  bindNumber('setting-focus-duration', 'focus_duration', '25', ['focus']);
-  bindNumber('setting-short-break', 'short_break_duration', '5', ['short_break']);
-  bindNumber('setting-long-break', 'long_break_duration', '15', ['long_break']);
+  initSessionSettings();
 
   // Timer mode: two switches (Pomodoro / Free focus) — exactly one is on.
   const pomo = document.getElementById('setting-pomodoro-mode');
@@ -259,4 +240,99 @@ function initSettings() {
       if (window.focusWS) window.focusWS.connect(ws.value.trim());
     });
   }
+}
+
+/* ---------- Session lengths + auto-advance (saved with the Save button, shared with the phone) ---------- */
+const FOCUS_SETTING_FIELDS = [
+  { id: 'setting-focus-duration', key: 'focus_duration', def: 25, min: 1, max: 600, phone: 'study' },
+  { id: 'setting-short-break', key: 'short_break_duration', def: 5, min: 1, max: 600, phone: 'short' },
+  { id: 'setting-long-break', key: 'long_break_duration', def: 15, min: 1, max: 600, phone: 'long' },
+  { id: 'setting-long-after', key: 'long_after', def: 4, min: 1, max: 12, phone: 'longAfter' }
+];
+const FOCUS_SETTING_SWITCHES = [
+  { id: 'setting-auto-short', key: 'auto_short', phone: 'autoShort' },
+  { id: 'setting-auto-study', key: 'auto_study', phone: 'autoStudy' },
+  { id: 'setting-auto-long', key: 'auto_long', phone: 'autoLong' }
+];
+
+window.FocusSettings = {
+  read() {
+    const o = {};
+    FOCUS_SETTING_FIELDS.forEach((f) => { o[f.phone] = parseInt(localStorage.getItem(f.key) || String(f.def), 10) || f.def; });
+    FOCUS_SETTING_SWITCHES.forEach((f) => { o[f.phone] = localStorage.getItem(f.key) !== '0'; });   // phone default: on
+    return o;
+  },
+  write(o) {
+    FOCUS_SETTING_FIELDS.forEach((f) => { if (o[f.phone] !== undefined) localStorage.setItem(f.key, String(o[f.phone])); });
+    FOCUS_SETTING_SWITCHES.forEach((f) => { if (o[f.phone] !== undefined) localStorage.setItem(f.key, o[f.phone] ? '1' : '0'); });
+  },
+  same(a, b) {
+    return [...FOCUS_SETTING_FIELDS, ...FOCUS_SETTING_SWITCHES].every((f) => String(a[f.phone]) === String(b[f.phone]));
+  },
+  dirty: false,
+  fill() {
+    const o = this.read();
+    FOCUS_SETTING_FIELDS.forEach((f) => { const el = document.getElementById(f.id); if (el) el.value = o[f.phone]; });
+    FOCUS_SETTING_SWITCHES.forEach((f) => { const el = document.getElementById(f.id); if (el) el.checked = o[f.phone]; });
+    this.setDirty(false);
+  },
+  setDirty(v) {
+    this.dirty = v;
+    const btn = document.getElementById('btn-save-settings');
+    if (btn) btn.classList.toggle('dirty', v);
+  },
+  // Settings that arrive from the phone (SYNC_STATE.settings)
+  fromPhone(ps) {
+    if (!ps) return;
+    const mine = this.read();
+    if (localStorage.getItem('settings_pending') === '1') {
+      if (this.same(mine, ps)) localStorage.removeItem('settings_pending');
+      else { if (window.focusWS) window.focusWS.send('SAVE_SETTINGS', mine); return; }
+    }
+    if (this.same(mine, ps)) return;
+    this.write(ps);
+    if (window.focusTimer) window.focusTimer.applyDurations(false);
+    if (!this.dirty) this.fill();
+  }
+};
+
+function initSessionSettings() {
+  const S = window.FocusSettings;
+  S.fill();
+  [...FOCUS_SETTING_FIELDS, ...FOCUS_SETTING_SWITCHES].forEach((f) => {
+    const el = document.getElementById(f.id);
+    if (el) { el.addEventListener('input', () => S.setDirty(true)); el.addEventListener('change', () => S.setDirty(true)); }
+  });
+  const btn = document.getElementById('btn-save-settings');
+  if (!btn) return;
+  let toast = document.querySelector('.save-toast');
+  if (!toast) { toast = document.createElement('div'); toast.className = 'save-toast'; document.body.appendChild(toast); }
+  const showToast = (text) => {
+    toast.textContent = text;
+    toast.classList.add('show');
+    clearTimeout(showToast.t);
+    showToast.t = setTimeout(() => toast.classList.remove('show'), 2400);
+  };
+  btn.addEventListener('click', () => {
+    const o = {};
+    let bad = false;
+    FOCUS_SETTING_FIELDS.forEach((f) => {
+      const el = document.getElementById(f.id);
+      const v = parseInt(el && el.value, 10);
+      if (!(v >= f.min && v <= f.max)) bad = true;
+      o[f.phone] = Math.min(f.max, Math.max(f.min, v || f.def));
+    });
+    FOCUS_SETTING_SWITCHES.forEach((f) => { const el = document.getElementById(f.id); o[f.phone] = !!(el && el.checked); });
+    if (bad) { showToast('أدخل مددًا من 1 إلى 600 دقيقة، وعدد جلسات من 1 إلى 12'); return; }
+    S.write(o);
+    if (window.focusTimer) window.focusTimer.applyDurations(true);
+    const ws = window.focusWS;
+    if (ws && ws.isConnected) { ws.send('SAVE_SETTINGS', o); localStorage.setItem('settings_pending', '1'); showToast('تم الحفظ وتطبيقه على الموقع والهاتف'); }
+    else { localStorage.setItem('settings_pending', '1'); showToast('تم الحفظ على الموقع، وسيُطبق على الهاتف عند الاتصال'); }
+    S.fill();
+    btn.classList.add('saved');
+    btn.querySelector('span').textContent = 'تم الحفظ';
+    clearTimeout(btn._t);
+    btn._t = setTimeout(() => { btn.classList.remove('saved'); btn.querySelector('span').textContent = 'حفظ'; }, 1800);
+  });
 }
