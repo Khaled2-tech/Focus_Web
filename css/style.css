@@ -602,8 +602,8 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
   .ov-cal-months { font-size: 9px; }
 }
 
-/* Landscape: the whole bottom bar sits centered at the bottom (portrait keeps the Flocus corners) */
-@media (orientation: landscape) {
+/* Portrait: the whole bottom bar sits centered at the bottom (landscape keeps the Flocus corners) */
+@media (orientation: portrait) {
   :root { --dock-gap: 8px; --dock-right-w: 194px; --dock-left-w: 36px; }
   .dock-left, .dock-right { bottom: 40px; right: auto; }
   .dock-left { left: calc(50% - (var(--dock-left-w) + var(--dock-gap) + var(--dock-right-w)) / 2); }
