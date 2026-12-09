@@ -1,4 +1,4 @@
-const CACHE_NAME = 'focus-web-v15';
+const CACHE_NAME = 'focus-web-v16';
 const SOUNDS_CACHE = 'focus-sounds-cache';
 const THEMES_CACHE = 'focus-themes-cache';
 const THUMBS_CACHE = 'focus-thumbs-cache';
@@ -15,6 +15,10 @@ const STATIC_ASSETS = [
   './js/stats.js',
   './js/quotes.js',
   './js/roadmap.js',
+  './icons/favicon-32.png',
+  './icons/favicon-192.png',
+  './icons/favicon.ico',
+  './icons/apple-touch-icon.png',
   './themes/themes.json'
 ];
 
