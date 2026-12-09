@@ -23,7 +23,8 @@ const OV_RANGES = {
   '6m': { days: 180, vs: 'عن الأشهر الستة السابقة' },
   '1y': { days: 365, vs: 'عن العام السابق' },
   all:  { days: null, vs: '' },
-  custom: { days: 1, vs: 'عن اليوم السابق' }
+  custom: { days: 1, vs: 'عن اليوم السابق' },
+  lastweek: { days: 7, vs: 'عن الأسبوع الذي قبله' }   // opened from the weekly report (Saturday → Friday)
 };
 
 const OV_TYPE = {
@@ -35,7 +36,7 @@ class FocusStats {
     this.storageKey = 'focus_sessions_v2';
     this.sessions = this.load();
     this.range = localStorage.getItem('overview_range') || 'day';
-    if (!OV_RANGES[this.range]) this.range = 'day';
+    if (!OV_RANGES[this.range] || this.range === 'lastweek') this.range = 'day';
     this.canvas = document.getElementById('stats-trend-canvas');
     this.curveCanvas = document.getElementById('stats-curve-canvas');
     this.curveTip = document.getElementById('ov-curve-tip');
@@ -202,7 +203,24 @@ class FocusStats {
     return this.customDay ? new Date(this.customDay + 'T00:00:00') : FocusStats.startOfDay(Date.now());
   }
 
+  // Weeks start on Saturday
+  static weekStart(t) {
+    const d = FocusStats.startOfDay(t);
+    return FocusStats.addDays(d, -((d.getDay() + 1) % 7));
+  }
+
+  // Show the full previous week (used by the weekly report prompt)
+  showLastWeek() {
+    this.range = 'lastweek';
+    this.render(true);
+  }
+
   bounds(range) {
+    if (range === 'lastweek') {
+      const to = FocusStats.weekStart(Date.now());
+      const from = FocusStats.addDays(to, -7);
+      return { from: from.getTime(), to: to.getTime(), prevFrom: FocusStats.addDays(from, -7).getTime() };
+    }
     if (range === 'custom') {
       const from = this.customStart();
       return { from: from.getTime(), to: FocusStats.addDays(from, 1).getTime(), prevFrom: FocusStats.addDays(from, -1).getTime() };
@@ -270,6 +288,15 @@ class FocusStats {
     if (cl) cl.textContent = this.range === 'custom' && this.customDay
       ? this.customStart().toLocaleDateString('ar-EG', { day: 'numeric', month: 'short', year: 'numeric' })
       : 'وقت محدد';
+    const lw = document.querySelector('#overview-ranges .ov-range-lastweek');
+    if (lw) {
+      lw.hidden = this.range !== 'lastweek';
+      if (this.range === 'lastweek') {
+        const to = FocusStats.weekStart(Date.now());
+        const f = (d) => d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' });
+        lw.textContent = `الأسبوع الماضي · ${f(FocusStats.addDays(to, -7))} – ${f(FocusStats.addDays(to, -1))}`;
+      }
+    }
 
     const cfg = OV_RANGES[this.range];
     const b = this.bounds(this.range);
@@ -382,7 +409,9 @@ class FocusStats {
   /* Focus Trend buckets for the selected range */
   buckets() {
     const r = this.range;
-    const today = r === 'custom' ? this.customStart() : FocusStats.startOfDay(Date.now());
+    const today = r === 'custom' ? this.customStart()
+      : r === 'lastweek' ? FocusStats.addDays(FocusStats.weekStart(Date.now()), -1)
+      : FocusStats.startOfDay(Date.now());
     const out = [];
     const add = (from, to, label) => out.push({ from: from.getTime(), to: to.getTime(), label, secs: 0 });
     if (r === 'day' || r === 'custom') {
@@ -391,11 +420,11 @@ class FocusStats {
         const t = new Date(today); t.setHours(h + 1);
         add(f, t, h % 3 === 0 ? FocusStats.num(h) : '');
       }
-    } else if (r === 'week' || r === 'month') {
-      const n = r === 'week' ? 7 : 30;
+    } else if (r === 'week' || r === 'lastweek' || r === 'month') {
+      const n = r === 'month' ? 30 : 7;
       for (let i = n - 1; i >= 0; i--) {
         const f = FocusStats.addDays(today, -i);
-        add(f, FocusStats.addDays(f, 1), r === 'week' ? f.toLocaleDateString('ar-EG', { weekday: 'short' }) : FocusStats.num(f.getDate()));
+        add(f, FocusStats.addDays(f, 1), r !== 'month' ? f.toLocaleDateString('ar-EG', { weekday: 'short' }) : FocusStats.num(f.getDate()));
       }
     } else if (r === '3m' || r === '6m') {
       const weeks = r === '3m' ? 13 : 26;
@@ -597,7 +626,7 @@ class FocusStats {
     if (!best) return;
     const label = (this.range === 'day' || this.range === 'custom')
       ? new Date(best.d.from).toLocaleTimeString('ar-EG', { hour: 'numeric' })
-      : (this.range === '3m' || this.range === '6m' || this.range === 'week' || this.range === 'month')
+      : (this.range === '3m' || this.range === '6m' || this.range === 'week' || this.range === 'lastweek' || this.range === 'month')
         ? new Date(best.d.from).toLocaleDateString('ar-EG', { day: 'numeric', month: 'short' })
         : new Date(best.d.from).toLocaleDateString('ar-EG', { month: 'long', year: 'numeric' });
     tip.innerHTML = `<b>${label}</b>${best.d.secs >= 60 ? FocusStats.dur(best.d.secs) : 'لا تركيز'}`;

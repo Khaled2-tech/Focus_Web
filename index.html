@@ -16,15 +16,8 @@
   <!-- ===== Background scene ===== -->
   <div class="bg-container">
     <video id="bg-video" class="bg-media" autoplay loop muted playsinline style="display:none"></video>
-    <img id="bg-image" class="bg-media" alt="">
+    <img id="bg-image" class="bg-media" alt="" style="display:none">
   </div>
-  <script>
-    // Show the theme the user picked last time immediately (before the full file loads)
-    (function () {
-      var t = null; try { t = localStorage.getItem('active_theme_thumb'); } catch (e) {}
-      document.getElementById('bg-image').src = t || 'themes/thumbs/Lofi%20Clouds.webp';
-    })();
-  </script>
   <div class="bg-overlay"></div>
 
   <!-- ===== Top bar: logo (left) + quote (right) — same spots as Flocus ===== -->
@@ -256,6 +249,7 @@
             <button type="button" class="ov-range" data-range="1y">سنة</button>
             <button type="button" class="ov-range" data-range="all">كل الوقت</button>
             <button type="button" class="ov-range ov-range-custom" data-range="custom"><span class="ov-custom-label">وقت محدد</span><input id="overview-custom-date" class="ov-date-input" type="date" aria-label="اختر اليوم" tabindex="-1"></button>
+            <button type="button" class="ov-range ov-range-lastweek" data-range="lastweek" hidden>الأسبوع الماضي</button>
           </div>
           <div class="ov-grid">
             <div class="ov-stat streak">
@@ -421,6 +415,22 @@
   <script src="js/stats.js"></script>
   <script src="js/quotes.js"></script>
   <script src="js/roadmap.js"></script>
+
+  <!-- ===== Weekly report prompt (first visit of each week, from Saturday) ===== -->
+  <div id="weekly-report" class="weekly-report" hidden>
+    <div class="weekly-report-card" role="dialog" aria-modal="true" aria-labelledby="weekly-report-title">
+      <div class="weekly-report-icon" aria-hidden="true">
+        <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v16a2 2 0 0 0 2 2h16"/><path d="M7 16v-4"/><path d="M12 16V8"/><path d="M17 16v-6"/></svg>
+      </div>
+      <h3 id="weekly-report-title" class="weekly-report-title">تقرير الأسبوع الماضي جاهز</h3>
+      <p id="weekly-report-range" class="weekly-report-sub"></p>
+      <div class="weekly-report-actions">
+        <button type="button" id="weekly-report-view" class="weekly-btn primary">عرض</button>
+        <button type="button" id="weekly-report-cancel" class="weekly-btn">إلغاء</button>
+      </div>
+    </div>
+  </div>
+
   <script src="js/app.js"></script>
 </body>
 </html>

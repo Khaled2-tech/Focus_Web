@@ -44,13 +44,14 @@ class FocusThemes {
   constructor() {
     this.themes = [];
     // The user's latest pick wins, even if its download was interrupted by a refresh
-    this.currentThemeId = localStorage.getItem('pending_theme_id') || localStorage.getItem('active_theme_id') || 'loficlouds';
+    // The theme that is actually on screen (fully downloaded). A theme still downloading is kept in pending_theme_id.
+    this.currentThemeId = localStorage.getItem('active_theme_id') || localStorage.getItem('pending_theme_id') || 'loficlouds';
     this.currentCategory = localStorage.getItem('theme_category') || 'all';
     this.recent = this.readRecent();
     this.saved = this.readSaved();
     this.objectUrl = null;
     this.loadToken = 0;
-    this.downloads = {}; // id -> Promise (keeps running when the tab is hidden)
+    this.job = null; // the ONE download running now: { id, controller, promise, progress }
 
     this.gridEl = document.getElementById('themes-grid');
     this.filterChips = document.querySelectorAll('.filter-chip');
@@ -65,7 +66,7 @@ class FocusThemes {
     // Resume an interrupted download when the user comes back to the tab / gets online
     const resume = () => {
       const pending = localStorage.getItem('pending_theme_id');
-      if (document.visibilityState === 'visible' && pending && !this.downloads[pending]) this.applyThemeById(pending);
+      if (document.visibilityState === 'visible' && pending && !this.job) this.applyThemeById(pending);
     };
     document.addEventListener('visibilitychange', resume);
     window.addEventListener('online', resume);
@@ -102,8 +103,9 @@ class FocusThemes {
   async syncSavedWithCache() {
     try {
       const keys = await ThemeStore.keys();
-      this.saved = this.saved.filter((id) => keys.includes(id));
-      for (const k of keys) if (!this.saved.includes(k)) this.saved.push(k);
+      const full = keys.filter((k) => !String(k).startsWith('partial:'));
+      this.saved = this.saved.filter((id) => full.includes(id));
+      for (const k of full) if (!this.saved.includes(k)) this.saved.push(k);
       this.writeSaved();
     } catch (e) {}
   }
@@ -156,6 +158,7 @@ class FocusThemes {
       card.className = 'theme-card';
       card.classList.toggle('active', t.id === this.currentThemeId);
       card.classList.toggle('saved', this.saved.includes(t.id));
+      card.classList.toggle('loading', !!(this.job && this.job.id === t.id));
       card.dataset.id = t.id;
 
       const badge = t.type === 'video'
@@ -168,10 +171,7 @@ class FocusThemes {
         <div class="theme-preview-box">
           ${badge}
           <img class="theme-preview-img" src="${this.thumbUrl(t)}" alt="${t.name}" loading="lazy" decoding="async" onerror="if(!this.dataset.r){this.dataset.r=1;this.src='${REMOTE_THEMES}thumbs/'+this.src.split('/thumbs/')[1]}">
-          <div class="theme-saved-badge" title="الخلفية الحالية">
-            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"></polyline></svg>
-          </div>
-          <div class="theme-loading"><span class="theme-spinner"></span></div>
+          <div class="theme-loading"><span class="theme-spinner"></span><span class="theme-progress" dir="ltr"></span></div>
         </div>
         <div class="theme-info-box">
           <div class="theme-name">${t.name}</div>
@@ -179,6 +179,7 @@ class FocusThemes {
       `;
       card.addEventListener('click', () => this.applyTheme(t));
       this.gridEl.appendChild(card);
+      if (this.job && this.job.id === t.id) this.showProgress(t.id, this.job.progress);
     });
   }
 
@@ -190,37 +191,114 @@ class FocusThemes {
   cardFor(id) { return this.gridEl ? this.gridEl.querySelector(`.theme-card[data-id="${CSS.escape(id)}"]`) : null; }
 
   /* ---------- download on demand + browser storage ---------- */
-  async fetchFile(theme) {
-    const local = this.fullUrl(theme);
-    try {
-      const r = await fetch(local);
-      if (r.ok && !(r.headers.get('content-type') || '').includes('text/html')) return await r.blob();
-    } catch (e) {}
-    const r = await fetch(REMOTE_THEMES + encodeURIComponent(theme.filename));
-    if (!r.ok) throw new Error('HTTP ' + r.status);
-    return await r.blob();
+  // Only ONE theme downloads at a time. Picking another theme stops the current download;
+  // the part already downloaded is kept in IndexedDB ("partial:<id>") and resumed later
+  // with an HTTP Range request when the server supports it.
+  mimeFor(theme) {
+    const ext = (theme.filename.split('.').pop() || '').toLowerCase();
+    return { mp4: 'video/mp4', webm: 'video/webm', jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png', webp: 'image/webp', gif: 'image/gif' }[ext] || '';
   }
 
-  // Returns an object URL. One download per theme at a time; it keeps going in the
-  // background if the user switches tab/app, and is saved as soon as it finishes.
+  showProgress(id, pct) {
+    const card = this.cardFor(id);
+    const el = card && card.querySelector('.theme-progress');
+    if (el) el.textContent = pct > 0 ? Math.min(99, Math.floor(pct)) + '%' : '';
+  }
+
+  async openStream(theme, partial, signal) {
+    const localUrl = this.fullUrl(theme);
+    const remoteUrl = REMOTE_THEMES + encodeURIComponent(theme.filename);
+    const isHtml = (r) => (r.headers.get('content-type') || '').includes('text/html');
+    const have = partial && partial.blob ? partial.blob.size : 0;
+
+    // Resume from the same address the first part came from
+    if (have && partial.url) {
+      try {
+        const r = await fetch(partial.url, { headers: { Range: `bytes=${have}-` }, signal, cache: 'no-store' });
+        const etag = r.headers.get('etag') || '';
+        const sameFile = !partial.etag || !etag || etag === partial.etag;
+        if (r.status === 206 && sameFile && !isHtml(r)) return { r, url: partial.url, prev: partial.blob };
+        if (r.ok && r.status === 200 && !isHtml(r)) return { r, url: partial.url, prev: null }; // server ignored Range: start over
+        if (r.body) r.body.cancel().catch(() => {});
+      } catch (e) { if (signal.aborted) throw e; }
+    }
+    try {
+      const r = await fetch(localUrl, { signal });
+      if (r.ok && !isHtml(r)) return { r, url: localUrl, prev: null };
+      if (r.body) r.body.cancel().catch(() => {});
+    } catch (e) { if (signal.aborted) throw e; }
+    const r = await fetch(remoteUrl, { signal });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    return { r, url: remoteUrl, prev: null };
+  }
+
+  async downloadTheme(theme, job) {
+    const key = 'partial:' + theme.id;
+    let partial = null;
+    try { partial = await ThemeStore.get(key); } catch (e) {}
+    const { r, url, prev } = await this.openStream(theme, partial, job.controller.signal);
+    const etag = r.headers.get('etag') || '';
+    const type = (r.headers.get('content-type') || '').split(';')[0] || this.mimeFor(theme);
+    const base = prev ? prev.size : 0;
+    let total = 0;
+    const cr = r.headers.get('content-range');
+    if (cr && /\/(\d+)$/.test(cr)) total = parseInt(cr.match(/\/(\d+)$/)[1], 10);
+    else total = base + (parseInt(r.headers.get('content-length') || '0', 10) || 0);
+
+    const chunks = prev ? [prev] : [];
+    let got = base, sinceSave = 0;
+    const savePartial = async () => {
+      if (got <= 0) return;
+      try { await ThemeStore.put(key, { blob: new Blob(chunks, { type }), url, etag, total }); } catch (e) {}
+    };
+    const update = () => { job.progress = total ? got / total * 100 : 0; this.showProgress(theme.id, job.progress); };
+    update();
+
+    if (!r.body || !r.body.getReader) {
+      const b = await r.blob();
+      chunks.push(b); got += b.size;
+    } else {
+      const reader = r.body.getReader();
+      try {
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value); got += value.length; sinceSave += value.length;
+          update();
+          // Checkpoint every ~4MB so a closed tab doesn't lose everything
+          if (sinceSave > 4 * 1024 * 1024) { sinceSave = 0; await savePartial(); }
+        }
+      } catch (e) {
+        await savePartial();          // keep what was downloaded (stopped or connection lost)
+        throw e;
+      }
+    }
+    try { await ThemeStore.del(key); } catch (e) {}
+    return new Blob(chunks, { type });
+  }
+
+  // Resolves with an object URL of the complete file.
   getMedia(theme) {
-    if (this.downloads[theme.id]) return this.downloads[theme.id];
-    const job = (async () => {
+    if (this.job && this.job.id === theme.id) return this.job.promise;
+    if (this.job) { this.job.controller.abort(); this.job = null; }   // stop the previous theme's download
+
+    const job = { id: theme.id, controller: new AbortController(), progress: 0 };
+    job.promise = (async () => {
       let blob = null;
       try { blob = await ThemeStore.get(theme.id); } catch (e) {}
-      if (!blob) {
-        localStorage.setItem('pending_theme_id', theme.id);
-        blob = await this.fetchFile(theme);
-        try { await ThemeStore.put(theme.id, blob); await this.rememberSaved(theme.id); } catch (e) { console.warn('Could not store theme', e); }
-      } else {
+      if (blob && blob.size) {
         this.rememberSaved(theme.id);
+      } else {
+        localStorage.setItem('pending_theme_id', theme.id);
+        blob = await this.downloadTheme(theme, job);
+        try { await ThemeStore.put(theme.id, blob); await this.rememberSaved(theme.id); } catch (e) { console.warn('Could not store theme', e); }
       }
       if (localStorage.getItem('pending_theme_id') === theme.id) localStorage.removeItem('pending_theme_id');
       return URL.createObjectURL(blob);
     })();
-    this.downloads[theme.id] = job;
-    job.finally(() => { delete this.downloads[theme.id]; });
-    return job;
+    this.job = job;
+    job.promise.then(() => {}, () => {}).finally(() => { if (this.job === job) this.job = null; });
+    return job.promise;
   }
 
   async rememberSaved(id) {
@@ -234,27 +312,50 @@ class FocusThemes {
     }
   }
 
-  async applyTheme(theme) {
-    const token = ++this.loadToken;
-    const card = this.cardFor(theme.id);
+  // Wait until the file is fully decoded so it appears at full quality in one go
+  async ready(theme, src) {
+    if (theme.type === 'video') {
+      await new Promise((res) => {
+        const v = document.createElement('video');
+        v.muted = true; v.preload = 'auto';
+        const done = () => { v.removeAttribute('src'); res(); };
+        v.onloadeddata = done; v.onerror = done;
+        setTimeout(done, 4000);
+        v.src = src;
+      });
+    } else {
+      const img = new Image();
+      img.src = src;
+      try { await img.decode(); } catch (e) {}
+    }
+  }
 
-    // Show the thumbnail instantly while the full file loads
-    this.updatePreview(theme, this.thumbUrl(theme), true);
+  async applyTheme(theme) {
+    // Already on screen: nothing to do (and stop any other download the user started)
+    if (theme.id === this.currentThemeId && this.objectUrl && !(this.job && this.job.id === theme.id)) {
+      if (this.job) { this.job.controller.abort(); this.job = null; }
+      localStorage.removeItem('pending_theme_id');
+      document.querySelectorAll('.theme-card.loading').forEach((c) => c.classList.remove('loading'));
+      return;
+    }
+    const token = ++this.loadToken;
+    document.querySelectorAll('.theme-card.loading').forEach((c) => { if (c.dataset.id !== theme.id) c.classList.remove('loading'); });
+    const card = this.cardFor(theme.id);
     if (card) card.classList.add('loading');
 
     let src;
     try {
       src = await this.getMedia(theme);
+      await this.ready(theme, src);
     } catch (e) {
-      if (card) { card.classList.remove('loading'); card.classList.add('failed'); setTimeout(() => card.classList.remove('failed'), 2500); }
-      if (token === this.loadToken) {
-        const prev = this.themes.find((t) => t.id === this.currentThemeId);
-        if (prev) this.updatePreview(prev, this.thumbUrl(prev), true);
-      }
+      const c = this.cardFor(theme.id);
+      if (e && e.name === 'AbortError') { if (c) c.classList.remove('loading'); return; } // user picked another theme
+      if (c) { c.classList.remove('loading'); c.classList.add('failed'); setTimeout(() => c.classList.remove('failed'), 2500); }
       console.warn('Theme download failed (offline?)', e);
       return;
     }
-    if (card) card.classList.remove('loading');
+    const doneCard = this.cardFor(theme.id);
+    if (doneCard) doneCard.classList.remove('loading');
     if (token !== this.loadToken) { URL.revokeObjectURL(src); return; }
 
     if (this.objectUrl) URL.revokeObjectURL(this.objectUrl);
@@ -262,12 +363,11 @@ class FocusThemes {
 
     this.currentThemeId = theme.id;
     localStorage.setItem('active_theme_id', theme.id);
-    localStorage.setItem('active_theme_thumb', this.thumbUrl(theme));
     document.querySelectorAll('.theme-card').forEach((c) => c.classList.toggle('active', c.dataset.id === theme.id));
-    if (this.markRecent(theme.id) && this.currentCategory === 'all' && !Object.keys(this.downloads).length) this.renderGrid();
+    if (this.markRecent(theme.id) && this.currentCategory === 'all' && !this.job) this.renderGrid();
 
     this.setBackground(theme, src);
-    this.updatePreview(theme, src, false);
+    this.updatePreview(theme, src);
 
     if (window.focusWS) window.focusWS.send('THEME_CHANGED', { themeId: theme.id, name: theme.name });
   }
@@ -286,14 +386,14 @@ class FocusThemes {
     }
   }
 
-  updatePreview(theme, src, isThumb) {
+  updatePreview(theme, src) {
     const img = document.getElementById('theme-preview-img');
     const name = document.getElementById('theme-preview-name');
     const box = document.getElementById('theme-preview');
     if (name) name.textContent = theme.name;
     if (!box) return;
     let vid = box.querySelector('video');
-    if (theme.type === 'video' && !isThumb) {
+    if (theme.type === 'video') {
       if (img) img.style.display = 'none';
       if (!vid) {
         vid = document.createElement('video');
@@ -314,12 +414,14 @@ class FocusThemes {
     if (found) this.applyTheme(found);
   }
 
-  applyCurrentTheme() {
+  async applyCurrentTheme() {
     if (!this.themes.length) return;
-    const current = this.themes.find((t) => t.id === this.currentThemeId) || this.themes[0];
-    // Instant blurred placeholder from the thumbnail, then the full file
-    if (this.bgImage) { this.bgImage.style.display = 'block'; this.bgImage.src = this.thumbUrl(current); }
-    this.applyTheme(current);
+    const find = (id) => this.themes.find((t) => t.id === id);
+    const active = find(localStorage.getItem('active_theme_id')) || find(this.currentThemeId) || this.themes[0];
+    const pending = find(localStorage.getItem('pending_theme_id'));
+    this.currentThemeId = null;              // force the first apply
+    await this.applyTheme(active);
+    if (pending && pending.id !== active.id) this.applyTheme(pending);
   }
 
   getFallbackManifest() {

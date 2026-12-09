@@ -32,6 +32,7 @@ document.addEventListener('DOMContentLoaded', () => {
   initSettings();
   initAlertSounds();
   initKeyboard();
+  initWeeklyReport();
 
   if ('serviceWorker' in navigator) {
     window.addEventListener('load', () => {
@@ -136,12 +137,40 @@ function initSettingsDrawer() {
     if (name === 'stats' && window.focusRoadmap) window.focusRoadmap.render();
     if (name === 'timeline' && window.focusStats) setTimeout(() => window.focusStats.render(false), 60);
   };
+  window.showSettingsSection = show;
   items.forEach((i) => i.addEventListener('click', () => {
     show(i.dataset.section);
     if (window.innerWidth < 768) setNav(false, false);   // like Flocus on small screens
   }));
   const saved = localStorage.getItem('settings_section');
   show(saved && drawer.querySelector(`.settings-section[data-section="${saved}"]`) ? saved : 'themes');
+}
+
+/* ---------- Weekly report (first visit of each week, weeks start on Saturday) ---------- */
+function initWeeklyReport() {
+  const box = document.getElementById('weekly-report');
+  if (!box || !window.FocusStats) return;
+  const start = FocusStats.weekStart(Date.now());
+  const key = FocusStats.dayKey(start);
+  const seen = localStorage.getItem('weekly_report_seen');
+  localStorage.setItem('weekly_report_seen', key);
+  if (!seen || seen === key) return;          // very first visit, or already shown this week
+
+  const f = (d) => d.toLocaleDateString('ar-EG', { day: 'numeric', month: 'long' });
+  const range = document.getElementById('weekly-report-range');
+  if (range) range.textContent = `من السبت ${f(FocusStats.addDays(start, -7))} إلى الجمعة ${f(FocusStats.addDays(start, -1))}`;
+
+  const close = () => { box.classList.remove('show'); setTimeout(() => { box.hidden = true; }, 250); };
+  box.hidden = false;
+  requestAnimationFrame(() => box.classList.add('show'));
+  document.getElementById('weekly-report-cancel').addEventListener('click', close);
+  box.addEventListener('click', (e) => { if (e.target === box) close(); });
+  document.getElementById('weekly-report-view').addEventListener('click', () => {
+    close();
+    if (window.focusStats) window.focusStats.showLastWeek();
+    if (window.showSettingsSection) window.showSettingsSection('timeline');
+    if (window.toggleSettings) window.toggleSettings(true);
+  });
 }
 
 /* ---------- Fullscreen ---------- */
