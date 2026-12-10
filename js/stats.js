@@ -112,7 +112,9 @@ class FocusStats {
     let added = 0;
     list.forEach((s) => {
       if (!s || !s.id || ids.has(s.id) || !OV_TYPE[s.type] || !(s.seconds > 0) || !(s.end > 0)) return;
-      this.sessions.push({ id: String(s.id), type: s.type, seconds: Math.round(s.seconds), end: s.end, src: s.src === 'app' ? 'app' : 'web' });
+      const e = { id: String(s.id), type: s.type, seconds: Math.round(s.seconds), end: s.end, src: s.src === 'app' ? 'app' : 'web' };
+      if (s.partial) e.partial = true;
+      this.sessions.push(e);
       ids.add(s.id);
       added++;
     });
@@ -146,11 +148,13 @@ class FocusStats {
   }
 
   // Called by the timer when a session/break finishes on this website
-  recordSession(mode, seconds) {
+  // partial = study time saved when the timer is reset mid-session (adds to focus time, not to the session count)
+  recordSession(mode, seconds, partial) {
     if (!OV_TYPE[mode] || !(seconds >= 60)) return;
     if (FocusStats.phoneOwnsTimer()) return;      // the phone records it and sends it back
     const now = Date.now();
     const entry = { id: 'w-' + now + '-' + Math.floor(Math.random() * 1e5), type: mode, seconds: Math.round(seconds), end: now, src: 'web' };
+    if (partial) entry.partial = true;
     this.sessions.push(entry);
     this.save();
     if (window.focusWS && window.focusWS.isConnected) window.focusWS.send('UPLOAD_SESSIONS', { sessions: [entry] });
@@ -184,7 +188,7 @@ class FocusStats {
     const r = { focus: 0, breaks: 0, sessions: 0, days: new Set() };
     this.sessions.forEach((s) => {
       if (s.end < from || s.end >= to) return;
-      if (FocusStats.isFocus(s)) { r.focus += s.seconds; r.sessions++; r.days.add(FocusStats.dayKey(s.end)); }
+      if (FocusStats.isFocus(s)) { r.focus += s.seconds; if (!s.partial) r.sessions++; r.days.add(FocusStats.dayKey(s.end)); }
       else r.breaks += s.seconds;
     });
     return r;
@@ -398,7 +402,7 @@ class FocusStats {
       return `<div class="timeline-card${isF ? '' : ' break'}">
         <div class="timeline-right">
           <div class="timeline-icon-box">${isF ? OV_ICONS.pomos : OV_ICONS.break}</div>
-          <div class="timeline-info"><h4>${OV_TYPE[s.type]}</h4>
+          <div class="timeline-info"><h4>${OV_TYPE[s.type]}${s.partial ? ' (غير مكتملة)' : ''}</h4>
             <span>${d.toLocaleDateString('ar-EG', { month: 'short', day: 'numeric' })} • ${d.toLocaleTimeString('ar-EG', { hour: '2-digit', minute: '2-digit' })} • ${s.src === 'app' ? 'من الهاتف' : 'من الموقع'}</span></div>
         </div>
         <div class="timeline-duration">${FocusStats.dur(s.seconds)}</div>

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'focus-web-v17';
+const CACHE_NAME = 'focus-web-v18';
 const SOUNDS_CACHE = 'focus-sounds-cache';
 const THEMES_CACHE = 'focus-themes-cache';
 const THUMBS_CACHE = 'focus-thumbs-cache';

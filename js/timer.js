@@ -189,8 +189,16 @@ class FocusTimer {
     this.state = 'idle';
     // Free focus has no end: resetting the clock is what saves the session
     if (this.mode === 'free' && this.freeSeconds >= 60 && window.focusStats) window.focusStats.recordSession('free', this.freeSeconds);
+    // A study session stopped part-way: keep the minutes already studied in the focus time
+    if (this.mode === 'focus' && window.focusStats) {
+      const studied = Math.max(0, this.totalSeconds - this.remainingSeconds);
+      if (studied >= 60) window.focusStats.recordSession('focus', studied, true);
+    }
     if (this.mode === 'free') this.freeSeconds = 0;
     else this.remainingSeconds = this.totalSeconds;
+    // Reset also clears the completed-session dots
+    this.cycleCount = 0;
+    this.updateCycleDots();
     this.updatePlayPauseIcon(false);
     this.render();
     if (window.focusWS) window.focusWS.send('ACTION_RESET', { mode: this.mode });
