@@ -31,10 +31,53 @@ const OV_TYPE = {
   focus: 'جلسة مذاكرة', free: 'تركيز حر', short_break: 'استراحة قصيرة', long_break: 'استراحة طويلة'
 };
 
+/* Permanent session history on this device (IndexedDB: no fixed limit, survives refresh/close) */
+const FocusHistoryDB = {
+  _p: null,
+  open() {
+    if (this._p) return this._p;
+    this._p = new Promise((res, rej) => {
+      if (!('indexedDB' in window)) return rej(new Error('no indexedDB'));
+      const r = indexedDB.open('focus-history', 1);
+      r.onupgradeneeded = () => {
+        const d = r.result;
+        if (!d.objectStoreNames.contains('sessions')) d.createObjectStore('sessions', { keyPath: 'id' });
+      };
+      r.onsuccess = () => res(r.result);
+      r.onerror = () => rej(r.error);
+    });
+    this._p.catch(() => { this._p = null; });
+    return this._p;
+  },
+  async all() {
+    const d = await this.open();
+    return new Promise((res, rej) => {
+      const q = d.transaction('sessions', 'readonly').objectStore('sessions').getAll();
+      q.onsuccess = () => res(q.result || []);
+      q.onerror = () => rej(q.error);
+    });
+  },
+  async put(list) {
+    if (!list || !list.length) return;
+    const d = await this.open();
+    return new Promise((res, rej) => {
+      const tx = d.transaction('sessions', 'readwrite');
+      const st = tx.objectStore('sessions');
+      list.forEach((x) => st.put(x));
+      tx.oncomplete = () => res();
+      tx.onerror = () => rej(tx.error);
+      tx.onabort = () => rej(tx.error);
+    });
+  }
+};
+
 class FocusStats {
   constructor() {
     this.storageKey = 'focus_sessions_v2';
     this.sessions = this.load();
+    this.useLocalOnly = false;
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+    this.ready = this.loadDb();
     this.range = localStorage.getItem('overview_range') || 'day';
     if (!OV_RANGES[this.range] || this.range === 'lastweek') this.range = 'day';
     this.canvas = document.getElementById('stats-trend-canvas');
@@ -76,6 +119,8 @@ class FocusStats {
     });
     window.addEventListener('resize', () => { this.drawChart(); this.drawCurve(); });
     setInterval(() => this.render(false), 60000);   // "today" rolls over at midnight
+    // Ask the phone for its sessions regularly while connected (it also pushes new ones right away)
+    setInterval(() => { if (window.focusWS && window.focusWS.isConnected) window.focusWS.send('REQUEST_HISTORY', {}); }, 5 * 60000);
     this.render(true);
   }
 
@@ -101,24 +146,46 @@ class FocusStats {
     return list.filter((s) => s && s.id && OV_TYPE[s.type] && s.seconds > 0 && s.end > 0).sort((a, b) => a.end - b.end);
   }
 
-  save() {
-    if (this.sessions.length > 5000) this.sessions = this.sessions.slice(-5000);
-    try { localStorage.setItem(this.storageKey, JSON.stringify(this.sessions)); } catch (e) {}
+  // Loads the permanent history and moves the old localStorage copy into it (once)
+  async loadDb() {
+    try {
+      const stored = await FocusHistoryDB.all();
+      const legacy = this.sessions.slice();
+      this.merge(stored);
+      if (legacy.length) {
+        await FocusHistoryDB.put(legacy);
+        localStorage.removeItem(this.storageKey);
+      }
+      this.render(false);
+      return true;
+    } catch (e) {
+      this.useLocalOnly = true;      // no IndexedDB: keep using localStorage
+      return false;
+    }
+  }
+
+  // Saves entries for good. Resolves true when they are safely stored on this device.
+  async store(entries) {
+    if (!entries || !entries.length) return true;
+    if (!this.useLocalOnly) {
+      try { await FocusHistoryDB.put(entries); return true; } catch (e) { this.useLocalOnly = true; }
+    }
+    try { localStorage.setItem(this.storageKey, JSON.stringify(this.sessions)); return true; } catch (e) { return false; }
   }
 
   merge(list) {
-    if (!Array.isArray(list)) return 0;
+    if (!Array.isArray(list)) return [];
     const ids = new Set(this.sessions.map((s) => s.id));
-    let added = 0;
+    const added = [];
     list.forEach((s) => {
       if (!s || !s.id || ids.has(s.id) || !OV_TYPE[s.type] || !(s.seconds > 0) || !(s.end > 0)) return;
       const e = { id: String(s.id), type: s.type, seconds: Math.round(s.seconds), end: s.end, src: s.src === 'app' ? 'app' : 'web' };
       if (s.partial) e.partial = true;
       this.sessions.push(e);
       ids.add(s.id);
-      added++;
+      added.push(e);
     });
-    if (added) { this.sessions.sort((a, b) => a.end - b.end); this.save(); }
+    if (added.length) this.sessions.sort((a, b) => a.end - b.end);
     return added;
   }
 
@@ -129,22 +196,25 @@ class FocusStats {
     return !!(window.focusWS && window.focusWS.isConnected) || (loc.protocol === 'http:' && loc.port === '8080');
   }
 
-  onPhoneHistory(list) {
-    this.merge(list);
-    // Send sessions that were recorded on this website and the phone doesn't have yet
-    const phoneIds = new Set((list || []).map((s) => s && s.id));
-    const missing = this.sessions.filter((s) => s.src === 'web' && !phoneIds.has(s.id));
-    if (missing.length && window.focusWS) window.focusWS.send('UPLOAD_SESSIONS', { sessions: missing });
+  // Sessions from the phone are kept here for good; sessions made on this website stay here only.
+  onPhoneHistory(list) { this.keepPhoneSessions(list); }
+  onPhoneSessions(list) { this.keepPhoneSessions(list); }
+
+  async keepPhoneSessions(list) {
+    const added = this.merge(list);
     this.lastPhoneSync = Date.now();
     localStorage.setItem('overview_phone_sync', String(this.lastPhoneSync));
     this.render(false);
+    await this.ready;
+    const ok = await this.store(added);
+    // Tell the phone which sessions are now saved here, so it may clear them when its log gets full
+    if (ok) this.ackPhone(list);
   }
 
-  onPhoneSessions(list) {
-    this.merge(list);
-    this.lastPhoneSync = Date.now();
-    localStorage.setItem('overview_phone_sync', String(this.lastPhoneSync));
-    this.render(false);
+  ackPhone(list) {
+    if (!window.focusWS || !window.focusWS.isConnected || !Array.isArray(list)) return;
+    const ids = list.filter((s) => s && s.id).map((s) => String(s.id));
+    for (let i = 0; i < ids.length; i += 500) window.focusWS.send('ACK_SESSIONS', { ids: ids.slice(i, i + 500) });
   }
 
   // Called by the timer when a session/break finishes on this website
@@ -156,8 +226,7 @@ class FocusStats {
     const entry = { id: 'w-' + now + '-' + Math.floor(Math.random() * 1e5), type: mode, seconds: Math.round(seconds), end: now, src: 'web' };
     if (partial) entry.partial = true;
     this.sessions.push(entry);
-    this.save();
-    if (window.focusWS && window.focusWS.isConnected) window.focusWS.send('UPLOAD_SESSIONS', { sessions: [entry] });
+    this.store([entry]);          // kept on this tablet only, not sent to the phone
     this.render(false);
   }
 
