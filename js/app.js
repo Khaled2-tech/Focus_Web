@@ -249,6 +249,7 @@ function initSettings() {
       if ((localStorage.getItem('focus_mode') === 'free' ? 'free' : 'pomodoro') !== mode) {
         localStorage.setItem('focus_mode', mode);
         if (window.focusTimer) window.focusTimer.loadSettings();
+        if (window.focusWS && window.focusWS.isConnected) window.focusWS.send('SET_MODE', { mode });
       }
       syncModeSwitches();
     };

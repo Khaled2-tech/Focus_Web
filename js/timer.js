@@ -123,7 +123,7 @@ class FocusTimer {
       tab.addEventListener('click', () => {
         if (this.isFreeMode) return;
         this.setMode(tab.dataset.mode);
-        if (window.focusWS) window.focusWS.send('ACTION_SET_MODE', { mode: tab.dataset.mode });
+        if (window.focusWS) window.focusWS.send('SET_PHASE', { phase: this.phonePhase(tab.dataset.mode) });
       });
     });
   }
@@ -161,6 +161,11 @@ class FocusTimer {
     document.querySelectorAll('[data-timer-label]').forEach((el) => { el.textContent = this.modeLabel(); });
   }
 
+  /* ---------- phone link ---------- */
+  // While the phone is connected it runs the session (notification, alert, history); the page mirrors it.
+  linked() { return !!(window.focusWS && window.focusWS.isConnected); }
+  phonePhase(mode) { return mode === 'short_break' ? 'short_break' : mode === 'long_break' ? 'long_break' : 'study'; }
+
   /* ---------- controls ---------- */
   togglePlayPause() { this.state === 'running' ? this.pause() : this.start(); }
 
@@ -168,7 +173,11 @@ class FocusTimer {
     if (this.state === 'running') return;
     this.state = 'running';
     this.updatePlayPauseIcon(true);
-    if (window.focusWS) window.focusWS.send('ACTION_START', { mode: this.mode });
+    if (window.focusWS) window.focusWS.send('ACTION_START', {
+      mode: this.mode,
+      phase: this.mode === 'free' ? 'free' : this.phonePhase(this.mode),
+      timerMode: this.mode === 'free' ? 'free' : 'pomodoro'
+    });
     this.intervalId = setInterval(() => this.tick(), 1000);
     this.emitState();
   }
@@ -205,7 +214,11 @@ class FocusTimer {
     this.emitState();
   }
 
-  skip() { this.completeSession(true); }
+  skip() {
+    // With the phone connected, the phone moves to the next session and sends it back
+    if (this.linked()) { if (this.mode !== 'free') window.focusWS.send('ACTION_SKIP', {}); return; }
+    this.completeSession(true);
+  }
 
   addTime(seconds) {
     if (this.mode === 'free') return;
@@ -224,8 +237,9 @@ class FocusTimer {
     } else if (this.remainingSeconds > 0) {
       this.remainingSeconds--;
       this.render();
-      if (this.remainingSeconds === 0) this.completeSession(false);
-    } else {
+      // When the phone runs the session it ends it (alert + next session) and sends the new state
+      if (this.remainingSeconds === 0 && !this.linked()) this.completeSession(false);
+    } else if (!this.linked()) {
       this.completeSession(false);
     }
   }
@@ -346,11 +360,32 @@ class FocusTimer {
     if (data.settings && window.FocusSettings) window.FocusSettings.fromPhone(data.settings);
     // The phone sends mode "pomodoro"/"free" and phase "study"/"short_break"/"long_break"
     if (data.mode === 'pomodoro' || data.mode === 'free') {
+      // Follow the phone's Pomodoro / Free focus choice
+      const phoneFree = data.mode === 'free';
+      if (phoneFree !== this.isFreeMode) {
+        localStorage.setItem('focus_mode', phoneFree ? 'free' : 'pomodoro');
+        this.isFreeMode = phoneFree;
+        document.body.classList.toggle('free-mode', phoneFree);
+        if (window.syncModeSwitches) window.syncModeSwitches();
+      }
       data = Object.assign({}, data);
       if (data.mode === 'free') { data.elapsedSeconds = data.remainingSeconds; delete data.remainingSeconds; }
       else data.mode = data.phase === 'short_break' ? 'short_break' : data.phase === 'long_break' ? 'long_break' : 'focus';
     }
-    if (data.mode && data.mode !== this.mode) this.setMode(data.mode);
+    if (data.mode && data.mode !== this.mode) {
+      // The running session just reached its end on the phone: play the alert here too
+      const ended = this.state === 'running' && this.mode !== 'free' && this.remainingSeconds <= 3;
+      const finished = this.mode;
+      this.setMode(data.mode);
+      if (ended) {
+        window.dispatchEvent(new CustomEvent('focus:session-ending', { detail: { mode: finished } }));
+        setTimeout(() => this.playChime(), 180);
+      }
+    }
+    if (typeof data.completed === 'number') {
+      this.cycleCount = data.completed % (this.longAfter || 4);
+      this.updateCycleDots();
+    }
     if (typeof data.remainingSeconds === 'number') this.remainingSeconds = data.remainingSeconds;
     if (typeof data.totalSeconds === 'number') this.totalSeconds = data.totalSeconds;
     if (typeof data.elapsedSeconds === 'number' && this.mode === 'free') this.freeSeconds = data.elapsedSeconds;
