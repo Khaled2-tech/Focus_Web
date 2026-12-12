@@ -260,6 +260,25 @@ function initSettings() {
     window.syncModeSwitches = syncModeSwitches;
   }
 
+  // Night mode: dims the whole site through a touch-transparent layer; nothing is hidden or moved.
+  const night = document.getElementById('setting-night-mode');
+  const nightLevel = document.getElementById('setting-night-level');
+  const overlay = document.getElementById('night-overlay');
+  if (night && overlay) {
+    const applyNight = () => {
+      const on = localStorage.getItem('night_mode') === '1';
+      const lvl = Math.min(70, Math.max(20, parseInt(localStorage.getItem('night_level') || '45', 10) || 45));
+      overlay.style.setProperty('--night-dim', String(lvl / 100));
+      overlay.classList.toggle('on', on);
+      night.checked = on;
+      if (nightLevel) { nightLevel.value = String(lvl); nightLevel.disabled = !on; }
+    };
+    applyNight();
+    night.addEventListener('change', () => { localStorage.setItem('night_mode', night.checked ? '1' : '0'); applyNight(); });
+    if (nightLevel) nightLevel.addEventListener('input', () => { localStorage.setItem('night_level', nightLevel.value); applyNight(); });
+    window.addEventListener('storage', (e) => { if (e.key === 'night_mode' || e.key === 'night_level') applyNight(); });
+  }
+
   const ws = document.getElementById('setting-ws-url');
   const reconnect = document.getElementById('btn-reconnect-ws');
   if (ws && window.focusWS) ws.value = window.focusWS.url;

@@ -633,3 +633,9 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 .weekly-btn.primary { background: linear-gradient(135deg, var(--primary-2), var(--primary)); border-color: transparent; box-shadow: 0 6px 18px rgba(81, 70, 216, 0.45); }
 .weekly-btn.primary:hover { box-shadow: 0 8px 24px rgba(108, 92, 245, 0.5); }
 .ov-range[hidden] { display: none; }
+
+/* ===== Night mode ===== */
+.night-overlay { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: rgb(6, 4, 18); opacity: 0; transition: opacity .5s ease; }
+.night-overlay.on { opacity: var(--night-dim, 0.45); }
+input[type="range"]:disabled { opacity: .4; }
+input[type="range"]:disabled::-webkit-slider-thumb { cursor: default; }
