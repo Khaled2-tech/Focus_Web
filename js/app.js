@@ -260,24 +260,26 @@ function initSettings() {
     window.syncModeSwitches = syncModeSwitches;
   }
 
-  // Appearance: light / dark / follow the device. Dark dims the site through a touch-transparent layer.
+  // Appearance: dark (normal Focus look) / light (white surfaces, dark text) / follow the device.
   const appearance = document.getElementById('setting-appearance');
-  const overlay = document.getElementById('night-overlay');
-  if (appearance && overlay) {
-    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  if (appearance) {
+    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
     const mode = () => {
       const m = localStorage.getItem('appearance');
-      if (m === 'light' || m === 'dark' || m === 'system') return m;
-      return localStorage.getItem('night_mode') === '1' ? 'dark' : 'light';   // older night-mode switch
+      return (m === 'light' || m === 'dark' || m === 'system') ? m : 'dark';
     };
     const applyAppearance = () => {
       const m = mode();
-      overlay.classList.toggle('on', m === 'dark' || (m === 'system' && !!(mq && mq.matches)));
+      const light = m === 'light' || (m === 'system' && !!(mq && mq.matches));
+      const prev = document.documentElement.getAttribute('data-appearance');
+      document.documentElement.setAttribute('data-appearance', light ? 'light' : 'dark');
       appearance.querySelectorAll('button').forEach((b) => {
         const on = b.dataset.appearance === m;
         b.classList.toggle('active', on);
         b.setAttribute('aria-checked', on ? 'true' : 'false');
       });
+      // charts are drawn on canvas: redraw them with the new text colours
+      if (prev !== document.documentElement.getAttribute('data-appearance')) window.dispatchEvent(new Event('resize'));
     };
     applyAppearance();
     appearance.addEventListener('click', (e) => {

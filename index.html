@@ -13,14 +13,13 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-view="home">
-  <!-- Appearance: light / dark / device. Dark adds a dim layer that ignores touches, so everything stays visible and usable -->
-  <div id="night-overlay" class="night-overlay" aria-hidden="true"></div>
+  <!-- Appearance: dark = the normal Focus look, light = dark surfaces become white (like Android light mode), system = follow the device -->
   <script>
     (function () {
       var m = localStorage.getItem('appearance');
-      if (!m) m = localStorage.getItem('night_mode') === '1' ? 'dark' : 'light';
-      var dark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
-      if (dark) document.getElementById('night-overlay').classList.add('on');
+      if (m !== 'light' && m !== 'dark' && m !== 'system') m = 'dark';
+      var light = m === 'light' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches);
+      document.documentElement.setAttribute('data-appearance', light ? 'light' : 'dark');
     })();
   </script>
   <!-- ===== Background scene ===== -->
@@ -406,7 +405,7 @@
         <div class="s-card">
           <h3 class="s-card-title">المظهر</h3>
           <div class="s-row">
-            <div class="s-label"><h5>إضاءة الموقع</h5><p>الداكن يخفّض الإضاءة مع بقاء كل شيء ظاهرًا كما هو.</p></div>
+            <div class="s-label"><h5>إضاءة الموقع</h5><p>الداكن هو شكل الموقع الأساسي، والفاتح يجعل الخلفيات الداكنة بيضاء.</p></div>
             <div id="setting-appearance" class="rm-seg" role="radiogroup" aria-label="المظهر">
               <button type="button" data-appearance="light" role="radio">فاتح</button>
               <button type="button" data-appearance="dark" role="radio">داكن</button>

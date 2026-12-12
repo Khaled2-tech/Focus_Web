@@ -555,7 +555,7 @@ class FocusStats {
     const showLabel = (i) => i === n - 1 || n <= 8 || i % Math.ceil(n / 8) === 0;
 
     // guide lines
-    ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+    ctx.strokeStyle = (document.documentElement.getAttribute('data-appearance') === 'light') ? 'rgba(20,18,40,0.10)' : 'rgba(255,255,255,0.06)';
     ctx.lineWidth = 1;
     [0, 0.5, 1].forEach((p) => { const y = top + chartH * (1 - p); ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); });
 
@@ -574,14 +574,14 @@ class FocusStats {
         if (ctx.roundRect) ctx.roundRect(x, y, barW, bh, Math.min(6, barW / 2)); else ctx.rect(x, y, barW, bh);
         ctx.fill();
         if (d.secs >= 60 && showLabel(i)) {
-          ctx.fillStyle = 'rgba(255,255,255,0.9)';
+          ctx.fillStyle = (document.documentElement.getAttribute('data-appearance') === 'light') ? 'rgba(20,18,40,0.85)' : 'rgba(255,255,255,0.9)';
           ctx.font = '600 11px Tajawal, sans-serif';
           ctx.textAlign = 'center';
           ctx.fillText(FocusStats.shortDur(d.secs), cx, y - 6);
         }
       }
       if (d.label) {
-        ctx.fillStyle = 'rgba(255,255,255,0.55)';
+        ctx.fillStyle = (document.documentElement.getAttribute('data-appearance') === 'light') ? 'rgba(20,18,40,0.55)' : 'rgba(255,255,255,0.55)';
         ctx.font = '11px Tajawal, sans-serif';
         ctx.textAlign = 'center';
         ctx.fillText(d.label, cx, h - 8);
@@ -665,7 +665,7 @@ class FocusStats {
 
     // value labels (Flocus rule: last point, all when ≤ 8, otherwise every ceil(n/8))
     const step = Math.ceil(n / 8);
-    ctx.fillStyle = '#B1B1B1';
+    ctx.fillStyle = (document.documentElement.getAttribute('data-appearance') === 'light') ? '#555' : '#B1B1B1';
     ctx.font = `bold ${narrow ? 11 : 13}px Inter, "Helvetica Neue", Helvetica, Arial, sans-serif`;
     ctx.textAlign = 'center';
     ctx.textBaseline = 'bottom';

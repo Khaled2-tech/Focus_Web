@@ -634,6 +634,91 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 .weekly-btn.primary:hover { box-shadow: 0 8px 24px rgba(108, 92, 245, 0.5); }
 .ov-range[hidden] { display: none; }
 
-/* ===== Night mode ===== */
-.night-overlay { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: rgb(6, 4, 18); opacity: 0; transition: opacity .5s ease; }
-.night-overlay.on { opacity: 0.45; }
+/* ============================================================
+   Light appearance: dark surfaces turn white, text turns dark.
+   The wallpaper, the clock and the quote on it stay as they are.
+   ============================================================ */
+html[data-appearance="light"] {
+  --lt-text: #1b1830; --lt-muted: rgba(27, 24, 48, 0.6); --lt-line: rgba(27, 24, 48, 0.10);
+  --lt-soft: rgba(27, 24, 48, 0.05); --lt-soft-2: rgba(27, 24, 48, 0.09);
+}
+html[data-appearance="light"] .settings-drawer,
+html[data-appearance="light"] .music-panel,
+html[data-appearance="light"] .weekly-report-card,
+html[data-appearance="light"] .save-toast {
+  --drawer-bg: #f4f3f9; --drawer-nav: #ffffff; --card: #ffffff; --card-border: var(--lt-line); --muted: var(--lt-muted);
+  --glass-strong: rgba(255, 255, 255, 0.94); --glass-border: var(--lt-line);
+  color: var(--lt-text);
+}
+/* Dock and focus buttons */
+html[data-appearance="light"] .dash-button, html[data-appearance="light"] .dash-mode { background-color: rgba(255, 255, 255, 0.72); }
+html[data-appearance="light"] .dash-button, html[data-appearance="light"] .dash-button svg,
+html[data-appearance="light"] .dash-mode .mode-btn, html[data-appearance="light"] .dash-mode .mode-btn svg { color: var(--lt-text); }
+html[data-appearance="light"] .dash-button:hover, html[data-appearance="light"] .dash-button.active,
+html[data-appearance="light"] .dash-button:hover svg, html[data-appearance="light"] .dash-button.active svg,
+html[data-appearance="light"] .dash-mode .mode-btn.active, html[data-appearance="light"] .dash-mode .mode-btn.active svg { color: #fff; }
+html[data-appearance="light"] .glass-square, html[data-appearance="light"] .mode-focus .glass-square,
+html[data-appearance="light"] .glass-square.small { background-color: rgba(255, 255, 255, 0.72); color: var(--lt-text); }
+html[data-appearance="light"] .mode-focus .glass-square:hover { background-color: rgba(255, 255, 255, 0.9); }
+html[data-appearance="light"] .ambient-card { background: rgba(255, 255, 255, 0.62); color: var(--lt-text); }
+/* Sounds panel */
+html[data-appearance="light"] .music-panel { background-color: rgb(255 255 255 / 0.96); border-color: #e5e7eb; }
+html[data-appearance="light"] .music-panel::after { border-top-color: rgb(255 255 255 / 0.96); }
+html[data-appearance="light"] .soundscape .sounds-header { border-bottom-color: var(--lt-line); }
+html[data-appearance="light"] .soundscape .sounds-header nav .nav-link { color: #a3a3a3; }
+html[data-appearance="light"] .soundscape .sounds-header nav .nav-link.active,
+html[data-appearance="light"] .soundscape .sound button, html[data-appearance="light"] .soundscape .sound .name { color: var(--lt-text); }
+html[data-appearance="light"] .soundscape .sounds-body::-webkit-scrollbar-thumb { background: rgba(27, 24, 48, 0.3); }
+html[data-appearance="light"] .soundscape.in-settings { background: #ffffff; border-color: var(--lt-line); }
+/* Settings drawer */
+html[data-appearance="light"] .settings-drawer.open { box-shadow: -20px 0 60px rgba(0, 0, 0, 0.25); }
+html[data-appearance="light"] .settings-close, html[data-appearance="light"] .settings-nav-item,
+html[data-appearance="light"] .timeline-duration, html[data-appearance="light"] .rm-ends { color: var(--lt-text); }
+html[data-appearance="light"] .settings-close:hover, html[data-appearance="light"] .settings-nav-item:hover { background: var(--lt-soft); }
+html[data-appearance="light"] .settings-nav-item.active { background: rgba(81, 70, 216, 0.12); }
+html[data-appearance="light"] .settings-drawer .btn-close { filter: brightness(0.35); }
+html[data-appearance="light"] .settings-drawer .navbar-toggler svg { fill: var(--lt-text); }
+html[data-appearance="light"] .settings-content::-webkit-scrollbar-thumb { background: rgba(27, 24, 48, 0.18); }
+html[data-appearance="light"] .nav-conn, html[data-appearance="light"] .phone-state { background: var(--lt-soft); border-color: var(--lt-line); }
+html[data-appearance="light"] .s-row { border-top-color: var(--lt-line); }
+html[data-appearance="light"] .number-input, html[data-appearance="light"] .text-input { background: var(--lt-soft); border-color: rgba(27, 24, 48, 0.16); color: var(--lt-text); }
+html[data-appearance="light"] .select-input { background-color: var(--lt-soft); border-color: rgba(27, 24, 48, 0.16); color: var(--lt-text); background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%231b1830' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E"); }
+html[data-appearance="light"] .select-input option { background: #ffffff; color: var(--lt-text); }
+html[data-appearance="light"] .slider { background: rgba(27, 24, 48, 0.2); }
+html[data-appearance="light"] .settings-drawer input[type="range"]:not(.soundscape input),
+html[data-appearance="light"] .music-panel input[type="range"]:not(.soundscape input) { background: rgba(27, 24, 48, 0.18); }
+html[data-appearance="light"] .filter-chip { background: var(--lt-soft-2); color: var(--lt-text); }
+html[data-appearance="light"] .filter-chip:hover { background: rgba(27, 24, 48, 0.14); }
+html[data-appearance="light"] .filter-chip.active { background: var(--primary-2); color: #fff; }
+html[data-appearance="light"] .theme-card.active .theme-preview-box { border-color: var(--primary); }
+html[data-appearance="light"] .theme-name { color: var(--lt-text); }
+html[data-appearance="light"] .theme-preview-img { background: #e7e5f1; }
+html[data-appearance="light"] .alert-option { background: var(--lt-soft); }
+html[data-appearance="light"] .alert-option:hover { background: var(--lt-soft-2); }
+html[data-appearance="light"] .alert-option.active { background: rgba(81, 70, 216, 0.12); border-color: rgba(81, 70, 216, 0.5); }
+/* Timeline + overview */
+html[data-appearance="light"] .rm-view { background: linear-gradient(160deg, rgba(81, 70, 216, 0.12), #ffffff 55%), #ffffff; }
+html[data-appearance="light"] .rm-percent { color: var(--lt-text); text-shadow: none; }
+html[data-appearance="light"] .rm-track { background: var(--lt-soft-2); border-color: var(--lt-line); }
+html[data-appearance="light"] .rm-tick span { background: rgba(27, 24, 48, 0.2); }
+html[data-appearance="light"] .rm-tick.past span { background: rgba(27, 24, 48, 0.45); }
+html[data-appearance="light"] .rm-chip { background: var(--lt-soft); }
+html[data-appearance="light"] .rm-date, html[data-appearance="light"] .ov-date-input { color-scheme: light; }
+html[data-appearance="light"] .rm-seg { background: var(--lt-soft); border-color: var(--lt-line); }
+html[data-appearance="light"] .rm-seg button.active { color: #fff; }
+html[data-appearance="light"] .ov-range { border-color: rgba(27, 24, 48, 0.2); color: var(--lt-text); }
+html[data-appearance="light"] .ov-range:hover { border-color: rgba(27, 24, 48, 0.45); }
+html[data-appearance="light"] .ov-range.active { color: #fff; border-color: transparent; }
+html[data-appearance="light"] .ov-stat { color: #fff; }
+html[data-appearance="light"] .ov-day { background: rgba(27, 24, 48, 0.08); }
+html[data-appearance="light"] .ov-day.l-1 { background: transparent; }
+html[data-appearance="light"] .ov-day.l1 { background: rgba(81, 70, 216, 0.40); }
+html[data-appearance="light"] .ov-day.l2 { background: rgba(97, 86, 232, 0.65); }
+html[data-appearance="light"] .ov-day.l3 { background: #6d63f0; }
+html[data-appearance="light"] .ov-day.l4 { background: #4a3fd0; }
+html[data-appearance="light"] .ov-day.today { outline-color: var(--lt-text); }
+/* Weekly report + toast */
+html[data-appearance="light"] .weekly-btn { background: var(--lt-soft-2); }
+html[data-appearance="light"] .weekly-btn:hover { background: rgba(27, 24, 48, 0.14); }
+html[data-appearance="light"] .weekly-btn.primary { color: #fff; background: linear-gradient(135deg, var(--primary-2), var(--primary)); }
+html[data-appearance="light"] .save-toast { background: rgba(255, 255, 255, 0.96); border-color: rgba(81, 70, 216, 0.35); }
