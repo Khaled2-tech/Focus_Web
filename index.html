@@ -13,15 +13,14 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-view="home">
-  <!-- Night mode: a dim layer over the whole page; it ignores touches so every button keeps working -->
+  <!-- Appearance: light / dark / device. Dark adds a dim layer that ignores touches, so everything stays visible and usable -->
   <div id="night-overlay" class="night-overlay" aria-hidden="true"></div>
   <script>
     (function () {
-      var on = localStorage.getItem('night_mode') === '1';
-      var lvl = parseInt(localStorage.getItem('night_level') || '45', 10);
-      var el = document.getElementById('night-overlay');
-      el.style.setProperty('--night-dim', String(Math.min(70, Math.max(20, lvl)) / 100));
-      if (on) el.classList.add('on');
+      var m = localStorage.getItem('appearance');
+      if (!m) m = localStorage.getItem('night_mode') === '1' ? 'dark' : 'light';
+      var dark = m === 'dark' || (m === 'system' && window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      if (dark) document.getElementById('night-overlay').classList.add('on');
     })();
   </script>
   <!-- ===== Background scene ===== -->
@@ -405,14 +404,14 @@
           </div>
         </div>
         <div class="s-card">
-          <h3 class="s-card-title">الوضع الليلي</h3>
+          <h3 class="s-card-title">المظهر</h3>
           <div class="s-row">
-            <div class="s-label"><h5>تفعيل الوضع الليلي</h5><p>يخفّض إضاءة الموقع مع بقاء كل شيء ظاهرًا كما هو.</p></div>
-            <label class="switch"><input id="setting-night-mode" type="checkbox"><span class="slider"></span></label>
-          </div>
-          <div class="s-row">
-            <div class="s-label"><h5>درجة التعتيم</h5></div>
-            <input id="setting-night-level" class="range" type="range" min="20" max="70" value="45">
+            <div class="s-label"><h5>إضاءة الموقع</h5><p>الداكن يخفّض الإضاءة مع بقاء كل شيء ظاهرًا كما هو.</p></div>
+            <div id="setting-appearance" class="rm-seg" role="radiogroup" aria-label="المظهر">
+              <button type="button" data-appearance="light" role="radio">فاتح</button>
+              <button type="button" data-appearance="dark" role="radio">داكن</button>
+              <button type="button" data-appearance="system" role="radio">حسب الجهاز</button>
+            </div>
           </div>
         </div>
         <div class="s-card">

@@ -636,6 +636,4 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 
 /* ===== Night mode ===== */
 .night-overlay { position: fixed; inset: 0; z-index: 2147483000; pointer-events: none; background: rgb(6, 4, 18); opacity: 0; transition: opacity .5s ease; }
-.night-overlay.on { opacity: var(--night-dim, 0.45); }
-input[type="range"]:disabled { opacity: .4; }
-input[type="range"]:disabled::-webkit-slider-thumb { cursor: default; }
+.night-overlay.on { opacity: 0.45; }

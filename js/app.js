@@ -260,23 +260,34 @@ function initSettings() {
     window.syncModeSwitches = syncModeSwitches;
   }
 
-  // Night mode: dims the whole site through a touch-transparent layer; nothing is hidden or moved.
-  const night = document.getElementById('setting-night-mode');
-  const nightLevel = document.getElementById('setting-night-level');
+  // Appearance: light / dark / follow the device. Dark dims the site through a touch-transparent layer.
+  const appearance = document.getElementById('setting-appearance');
   const overlay = document.getElementById('night-overlay');
-  if (night && overlay) {
-    const applyNight = () => {
-      const on = localStorage.getItem('night_mode') === '1';
-      const lvl = Math.min(70, Math.max(20, parseInt(localStorage.getItem('night_level') || '45', 10) || 45));
-      overlay.style.setProperty('--night-dim', String(lvl / 100));
-      overlay.classList.toggle('on', on);
-      night.checked = on;
-      if (nightLevel) { nightLevel.value = String(lvl); nightLevel.disabled = !on; }
+  if (appearance && overlay) {
+    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+    const mode = () => {
+      const m = localStorage.getItem('appearance');
+      if (m === 'light' || m === 'dark' || m === 'system') return m;
+      return localStorage.getItem('night_mode') === '1' ? 'dark' : 'light';   // older night-mode switch
     };
-    applyNight();
-    night.addEventListener('change', () => { localStorage.setItem('night_mode', night.checked ? '1' : '0'); applyNight(); });
-    if (nightLevel) nightLevel.addEventListener('input', () => { localStorage.setItem('night_level', nightLevel.value); applyNight(); });
-    window.addEventListener('storage', (e) => { if (e.key === 'night_mode' || e.key === 'night_level') applyNight(); });
+    const applyAppearance = () => {
+      const m = mode();
+      overlay.classList.toggle('on', m === 'dark' || (m === 'system' && !!(mq && mq.matches)));
+      appearance.querySelectorAll('button').forEach((b) => {
+        const on = b.dataset.appearance === m;
+        b.classList.toggle('active', on);
+        b.setAttribute('aria-checked', on ? 'true' : 'false');
+      });
+    };
+    applyAppearance();
+    appearance.addEventListener('click', (e) => {
+      const b = e.target.closest('button[data-appearance]');
+      if (!b) return;
+      localStorage.setItem('appearance', b.dataset.appearance);
+      applyAppearance();
+    });
+    if (mq) (mq.addEventListener ? mq.addEventListener('change', applyAppearance) : mq.addListener(applyAppearance));
+    window.addEventListener('storage', (e) => { if (e.key === 'appearance') applyAppearance(); });
   }
 
   const ws = document.getElementById('setting-ws-url');
