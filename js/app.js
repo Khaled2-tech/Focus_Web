@@ -138,10 +138,8 @@ function initSettingsDrawer() {
     if (name === 'timeline' && window.focusStats) setTimeout(() => window.focusStats.render(false), 60);
   };
   window.showSettingsSection = show;
-  items.forEach((i) => i.addEventListener('click', () => {
-    show(i.dataset.section);
-    if (window.innerWidth < 768) setNav(false, false);   // like Flocus on small screens
-  }));
+  // The section menu stays open after choosing a section; only the arrow button hides/shows it
+  items.forEach((i) => i.addEventListener('click', () => show(i.dataset.section)));
   const saved = localStorage.getItem('settings_section');
   show(saved && drawer.querySelector(`.settings-section[data-section="${saved}"]`) ? saved : 'themes');
 }
