@@ -260,38 +260,6 @@ function initSettings() {
     window.syncModeSwitches = syncModeSwitches;
   }
 
-  // Appearance: dark (normal Focus look) / light (white surfaces, dark text) / follow the device.
-  const appearance = document.getElementById('setting-appearance');
-  if (appearance) {
-    const mq = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
-    const mode = () => {
-      const m = localStorage.getItem('appearance');
-      return (m === 'light' || m === 'dark' || m === 'system') ? m : 'dark';
-    };
-    const applyAppearance = () => {
-      const m = mode();
-      const light = m === 'light' || (m === 'system' && !!(mq && mq.matches));
-      const prev = document.documentElement.getAttribute('data-appearance');
-      document.documentElement.setAttribute('data-appearance', light ? 'light' : 'dark');
-      appearance.querySelectorAll('button').forEach((b) => {
-        const on = b.dataset.appearance === m;
-        b.classList.toggle('active', on);
-        b.setAttribute('aria-checked', on ? 'true' : 'false');
-      });
-      // charts are drawn on canvas: redraw them with the new text colours
-      if (prev !== document.documentElement.getAttribute('data-appearance')) window.dispatchEvent(new Event('resize'));
-    };
-    applyAppearance();
-    appearance.addEventListener('click', (e) => {
-      const b = e.target.closest('button[data-appearance]');
-      if (!b) return;
-      localStorage.setItem('appearance', b.dataset.appearance);
-      applyAppearance();
-    });
-    if (mq) (mq.addEventListener ? mq.addEventListener('change', applyAppearance) : mq.addListener(applyAppearance));
-    window.addEventListener('storage', (e) => { if (e.key === 'appearance') applyAppearance(); });
-  }
-
   const ws = document.getElementById('setting-ws-url');
   const reconnect = document.getElementById('btn-reconnect-ws');
   if (ws && window.focusWS) ws.value = window.focusWS.url;
