@@ -260,7 +260,10 @@ class FocusTimer {
     }
 
     const finished = this.mode;
-    if (this.mode === 'focus') {
+    if (this.mode === 'focus' && isSkip) {
+      // Skipping only moves to the break: the completed-session dots stay as they are
+      this.setMode('short_break');
+    } else if (this.mode === 'focus') {
       this.cycleCount = (this.cycleCount + 1) % (this.longAfter || 4);
       this.setMode(this.cycleCount === 0 ? 'long_break' : 'short_break');
     } else if (this.mode === 'short_break' || this.mode === 'long_break') {
