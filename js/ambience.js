@@ -18,7 +18,7 @@ const AMBIENT_SOUNDS = [
   { id: 'light_rain_on_tent', name: 'Light Rain on Tent', emoji: '⛺️' },
   { id: 'ocean',              name: 'Ocean',              emoji: '🌊' },
   { id: 'rain',               name: 'Rain',               emoji: '☔️' },
-  { id: 'summer_night',       name: 'Summer Night',       emoji: '🦗' },
+  { id: 'summer_night',       name: 'Summer Night',       emoji: '🏕️' },
   { id: 'thunderstorm',       name: 'Thunderstorm',       emoji: '⛈️' },
   { id: 'waterfall',          name: 'Waterfall',          emoji: '🌊' },
   { id: 'wind',               name: 'Wind',               emoji: '🌬️' }
