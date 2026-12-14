@@ -304,8 +304,14 @@ class FocusTimer {
     const text = this.format();
     document.querySelectorAll('[data-timer-digits]').forEach((el) => { el.textContent = text; });
     // Tab title like Flocus: ⚡ for study / free focus, ☕️ short break, 🛏️ long break
+    this.updateTabTitle();
+  }
+
+  // Icon only while a session is actually running; paused/idle shows plain "Focus"
+  updateTabTitle() {
     const tabIcon = { focus: '⚡', free: '⚡', short_break: '☕️', long_break: '🛏️' }[this.mode] || '⚡';
-    document.title = this.state === 'idle' ? 'Focus' : `${tabIcon} Focus`;
+    const t = this.state === 'running' ? `${tabIcon} Focus` : 'Focus';
+    if (document.title !== t) document.title = t;
   }
 
   updatePlayPauseIcon(isPlaying) {
@@ -317,6 +323,7 @@ class FocusTimer {
 
   emitState() {
     if (!this.restoring) this.saveState();
+    this.updateTabTitle();
     window.dispatchEvent(new CustomEvent('focus:timer', { detail: { mode: this.mode, state: this.state } }));
   }
 
