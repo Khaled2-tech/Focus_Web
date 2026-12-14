@@ -9,19 +9,30 @@
    ============================================================ */
 
 const AMBIENT_SOUNDS = [
-  { id: 'birds_in_the_woods', name: 'Birds in the Woods', emoji: '🐦' },
-  { id: 'campfire',           name: 'Campfire',           emoji: '🪵' },
-  { id: 'exam_hall',          name: 'Exam Hall',          emoji: '🙇' },
-  { id: 'fireplace',          name: 'Fireplace',          emoji: '🔥' },
-  { id: 'heavy_rain',         name: 'Heavy Rain',         emoji: '🌧️' },
-  { id: 'light_rain',         name: 'Light Rain',         emoji: '☔️' },
-  { id: 'light_rain_on_tent', name: 'Light Rain on Tent', emoji: '⛺️' },
-  { id: 'ocean',              name: 'Ocean',              emoji: '🌊' },
-  { id: 'rain',               name: 'Rain',               emoji: '☔️' },
-  { id: 'summer_night',       name: 'Summer Night',       emoji: '🏕️' },
-  { id: 'thunderstorm',       name: 'Thunderstorm',       emoji: '⛈️' },
-  { id: 'waterfall',          name: 'Waterfall',          emoji: '🌊' },
-  { id: 'wind',               name: 'Wind',               emoji: '🌬️' }
+  { id: 'airplane_cabin',      name: 'Airplane Cabin',      emoji: '🛩️' },
+  { id: 'birds_in_the_woods',  name: 'Birds in the Woods',  emoji: '🐦' },
+  { id: 'campfire',            name: 'Campfire',            emoji: '🪵' },
+  { id: 'countryside_morning', name: 'Countryside Morning', emoji: '🧺' },
+  { id: 'deep_sea',            name: 'Deep Sea',            emoji: '🐡' },
+  { id: 'exam_hall',           name: 'Exam Hall',           emoji: '🙇' },
+  { id: 'fireplace',           name: 'Fireplace',           emoji: '🔥' },
+  { id: 'heavy_rain',          name: 'Heavy Rain',          emoji: '🌧️' },
+  { id: 'home_kitchen',        name: 'Home Kitchen',        emoji: '🍴' },
+  { id: 'japanese_library',    name: 'Japanese Library',    emoji: '📚' },
+  { id: 'light_rain',          name: 'Light Rain',          emoji: '☔️' },
+  { id: 'light_rain_on_tent',  name: 'Light Rain on Tent',  emoji: '⛺️' },
+  { id: 'nyc_morning',         name: 'NYC Morning',         emoji: '🚕' },
+  { id: 'ocean',               name: 'Ocean',               emoji: '🌊' },
+  { id: 'office',              name: 'Office',              emoji: '🏢' },
+  { id: 'outer_space_rumble',  name: 'Outer Space Rumble',  emoji: '🪐' },
+  { id: 'rain',                name: 'Rain',                emoji: '☔️' },
+  { id: 'street_cafe',         name: 'Street Café',         emoji: '☕️' },
+  { id: 'summer_night',        name: 'Summer Night',        emoji: '🏕️' },
+  { id: 'thunderstorm',        name: 'Thunderstorm',        emoji: '⛈️' },
+  { id: 'underwater',          name: 'Underwater',          emoji: '🤿' },
+  { id: 'waterfall',           name: 'Waterfall',           emoji: '🌊' },
+  { id: 'whales',              name: 'Whales',              emoji: '🐋' },
+  { id: 'wind',                name: 'Wind',                emoji: '🌬️' }
 ];
 const REMOTE_SOUNDS = 'https://khaled2-tech.github.io/Focus_Web/sounds/';
 const RESET_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 40"><path fill="currentColor" d="M30.32 20.03v.54c0 3.3-1.19 6.09-3.59 8.4-2.4 2.31-5.3 3.46-8.73 3.46s-6.33-1.15-8.73-3.46c-2.4-2.31-3.59-5.1-3.59-8.4 0-3.31 1.16-6.1 3.49-8.41 2.24-2.22 4.98-3.37 8.25-3.45l-2.56 2.47 2.54 2.51 7.1-6.84L17.4 0l-2.55 2.46 2.79 2.69c-2.08.04-4.04.44-5.88 1.2-1.94.8-3.63 1.9-5.09 3.3-1.45 1.4-2.59 3.04-3.42 4.91C2.41 16.42 2 18.43 2 20.57c0 2.14.41 4.15 1.25 6.03.83 1.87 1.97 3.51 3.42 4.91 1.45 1.4 3.15 2.5 5.09 3.3C13.7 35.6 15.79 36 18 36s4.3-.4 6.24-1.2c1.94-.8 3.63-1.9 5.09-3.3 1.45-1.4 2.6-3.04 3.42-4.91.83-1.88 1.25-3.89 1.25-6.03v-.54h-3.68z" style="fill-rule:evenodd;clip-rule:evenodd;"></path></svg>';
@@ -175,7 +186,21 @@ class FocusAmbience {
       return r.arrayBuffer();
     };
     try { return await tryUrl(`sounds/${id}.mp3`); }
-    catch (e) { return tryUrl(REMOTE_SOUNDS + id + '.mp3'); }
+    catch (e) {
+      // Sounds that only exist on the website (not inside the phone app) are
+      // downloaded once and kept in the browser cache, so they work offline after.
+      const remote = REMOTE_SOUNDS + id + '.mp3';
+      let cache = null;
+      try { cache = await caches.open('focus-sounds-cache'); } catch (err) {}
+      if (cache) {
+        const hit = await cache.match(remote);
+        if (hit) return hit.arrayBuffer();
+      }
+      const r = await fetch(remote);
+      if (!r.ok) throw new Error('missing ' + remote);
+      if (cache) { try { await cache.put(remote, r.clone()); } catch (err) {} }
+      return r.arrayBuffer();
+    }
   }
 
   loadBuffer(id) {

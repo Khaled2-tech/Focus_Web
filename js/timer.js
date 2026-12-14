@@ -303,8 +303,9 @@ class FocusTimer {
   render() {
     const text = this.format();
     document.querySelectorAll('[data-timer-digits]').forEach((el) => { el.textContent = text; });
-    if (this.state === 'running') document.title = `${text} · ${this.modeLabel()} — Focus`;
-    else document.title = 'Focus';
+    // Tab title like Flocus: ⚡ for study / free focus, ☕️ short break, 🛏️ long break
+    const tabIcon = { focus: '⚡', free: '⚡', short_break: '☕️', long_break: '🛏️' }[this.mode] || '⚡';
+    document.title = this.state === 'idle' ? 'Focus' : `${tabIcon} Focus`;
   }
 
   updatePlayPauseIcon(isPlaying) {
