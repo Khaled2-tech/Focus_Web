@@ -61,6 +61,19 @@ class FocusAmbience {
   save() {
     localStorage.setItem('amb_selected', JSON.stringify(this.selected));
     localStorage.setItem('amb_volumes', JSON.stringify(this.volumes));
+    this.sendToPhone();
+  }
+
+  /* The phone applies the same choice + volumes, for the sounds it also has (it ignores the rest) */
+  sendToPhone() {
+    clearTimeout(this.phoneT);
+    this.phoneT = setTimeout(() => {
+      const ws = window.focusWS;
+      if (!ws || !ws.isConnected) return;
+      const volumes = {};
+      AMBIENT_SOUNDS.forEach((s) => { volumes[s.id] = this.vol(s.id); });
+      ws.send('AMBIENT_SETTINGS', { selected: this.selected.slice(), volumes });
+    }, 200);
   }
   vol(id) { return typeof this.volumes[id] === 'number' ? this.volumes[id] : 0.5; }
   isSelected(id) { return this.selected.includes(id); }
@@ -133,6 +146,8 @@ class FocusAmbience {
   setVolume(id, v) {
     this.volumes[id] = v;
     this.save();
+    // Same slider in the settings card and in the music-note panel: keep both in step
+    document.querySelectorAll(`.sound[data-sound="${id}"] input`).forEach((r) => { if (parseFloat(r.value) !== v) r.value = v; });
     const n = this.nodes[id];
     if (n && this.ctx) n.gain.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
   }

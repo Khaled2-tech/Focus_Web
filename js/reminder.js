@@ -1,6 +1,6 @@
 /* ---------- Study reminder (daily, at a chosen time) ---------- */
 (function () {
-  const ALARM_SVG = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M5 3 2 6"/><path d="m22 6-3-3"/><path d="M6.38 18.7 4 21"/><path d="M17.64 18.67 20 21"/></svg>';
+  const ALARM_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4.75a8.5 8.5 0 1 0 0 17 8.5 8.5 0 0 0 0-17"/><path d="M12 9v4.25h3.5"/><path d="M2.75 6.25 5.75 3.25"/><path d="M21.25 6.25 18.25 3.25"/></svg>';
   const RING_MS = 3 * 60 * 1000;   // stops by itself after 3 minutes
   const K = { on: 'reminder_enabled', time: 'reminder_time', sound: 'reminder_sound', fired: 'reminder_fired' };
   let audio = null, stopT = null;
