@@ -34,6 +34,8 @@ const AMBIENT_SOUNDS = [
   { id: 'whales',              name: 'Whales',              emoji: '🐋' },
   { id: 'wind',                name: 'Wind',                emoji: '🌬️' }
 ];
+// Sounds that also exist inside the phone app (shared selection / volume / on-off)
+const PHONE_SOUNDS = ['rain','light_rain','heavy_rain','light_rain_on_tent','thunderstorm','ocean','waterfall','campfire','fireplace','wind','birds_in_the_woods','summer_night','exam_hall'];
 const REMOTE_SOUNDS = 'https://khaled2-tech.github.io/Focus_Web/sounds/';
 const RESET_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 36 40"><path fill="currentColor" d="M30.32 20.03v.54c0 3.3-1.19 6.09-3.59 8.4-2.4 2.31-5.3 3.46-8.73 3.46s-6.33-1.15-8.73-3.46c-2.4-2.31-3.59-5.1-3.59-8.4 0-3.31 1.16-6.1 3.49-8.41 2.24-2.22 4.98-3.37 8.25-3.45l-2.56 2.47 2.54 2.51 7.1-6.84L17.4 0l-2.55 2.46 2.79 2.69c-2.08.04-4.04.44-5.88 1.2-1.94.8-3.63 1.9-5.09 3.3-1.45 1.4-2.59 3.04-3.42 4.91C2.41 16.42 2 18.43 2 20.57c0 2.14.41 4.15 1.25 6.03.83 1.87 1.97 3.51 3.42 4.91 1.45 1.4 3.15 2.5 5.09 3.3C13.7 35.6 15.79 36 18 36s4.3-.4 6.24-1.2c1.94-.8 3.63-1.9 5.09-3.3 1.45-1.4 2.6-3.04 3.42-4.91.83-1.88 1.25-3.89 1.25-6.03v-.54h-3.68z" style="fill-rule:evenodd;clip-rule:evenodd;"></path></svg>';
 
@@ -47,6 +49,7 @@ class FocusAmbience {
     this.volumes = this.readJSON('amb_volumes', {});
     this.selected = this.readJSON('amb_selected', []).filter((id) => AMBIENT_SOUNDS.some((s) => s.id === id));
     this.playing = false;   // is the soundscape audible right now
+    this.enabled = localStorage.getItem('amb_enabled') !== 'false';   // user's on / off (shared with the phone)
     this.holdUntil = 0;     // short silence while the alert sound plays
 
     this.render();
@@ -58,10 +61,42 @@ class FocusAmbience {
   }
 
   readJSON(key, fallback) { try { const v = JSON.parse(localStorage.getItem(key)); return v == null ? fallback : v; } catch (e) { return fallback; } }
-  save() {
+  save(fromPhone = false) {
     localStorage.setItem('amb_selected', JSON.stringify(this.selected));
     localStorage.setItem('amb_volumes', JSON.stringify(this.volumes));
-    this.sendToPhone();
+    localStorage.setItem('amb_enabled', String(this.enabled));
+    if (!fromPhone) {
+      // Time of this change in the phone's clock: the newest change (page or phone) wins
+      const off = (window.focusWS && window.focusWS.clockOffset) || 0;
+      localStorage.setItem('amb_changed_at', String(Date.now() + off));
+      this.sendToPhone();
+    }
+  }
+
+  /** The phone's ambience (its sounds, levels and on / off) — applied only if newer than the page's last change. */
+  fromPhone(o) {
+    if (!o) return;
+    const mine = parseInt(localStorage.getItem('amb_changed_at') || '0', 10);
+    const at = o.changedAt || 0;
+    if (at < mine) { this.sendToPhone(); return; }
+    const keys = o.keys || PHONE_SOUNDS;
+    const phoneSel = (o.selected || []).filter((id) => AMBIENT_SOUNDS.some((s) => s.id === id));
+    const siteOnly = this.selected.filter((id) => !keys.includes(id));   // website-only sounds stay as they are
+    this.selected = siteOnly.concat(phoneSel);
+    Object.keys(o.volumes || {}).forEach((id) => { if (typeof o.volumes[id] === 'number') this.volumes[id] = o.volumes[id]; });
+    if (typeof o.enabled === 'boolean' && !(phoneSel.length === 0 && siteOnly.length)) this.enabled = o.enabled;
+    if (at) localStorage.setItem('amb_changed_at', String(at));
+    this.save(true);
+    const t = window.focusTimer;
+    const studyRunning = t && t.state === 'running' && (t.mode === 'focus' || t.mode === 'free');
+    // Pressing play / stop on the phone does the same here
+    if (studyRunning || this.playing || (typeof o.enabled === 'boolean' && !o.enabled)) this.playing = this.enabled && this.selected.length > 0;
+    Object.keys(this.nodes).forEach((id) => {
+      const n = this.nodes[id];
+      if (n && this.ctx) n.gain.gain.setTargetAtTime(this.vol(id), this.ctx.currentTime, 0.05);
+    });
+    this.applyPlayback();
+    this.syncUI();
   }
 
   /* The phone applies the same choice + volumes, for the sounds it also has (it ignores the rest) */
@@ -72,7 +107,10 @@ class FocusAmbience {
       if (!ws || !ws.isConnected) return;
       const volumes = {};
       AMBIENT_SOUNDS.forEach((s) => { volumes[s.id] = this.vol(s.id); });
-      ws.send('AMBIENT_SETTINGS', { selected: this.selected.slice(), volumes });
+      ws.send('AMBIENT_SETTINGS', {
+        selected: this.selected.slice(), volumes, enabled: this.enabled,
+        changedAt: parseInt(localStorage.getItem('amb_changed_at') || '0', 10) || Date.now()
+      });
     }, 200);
   }
   vol(id) { return typeof this.volumes[id] === 'number' ? this.volumes[id] : 0.5; }
@@ -121,9 +159,10 @@ class FocusAmbience {
   toggle(id) {
     if (this.isSelected(id)) this.selected = this.selected.filter((x) => x !== id);
     else this.selected.push(id);
-    this.save();
     // Picking a sound plays it right away (like Flocus); removing the last one stops everything
     this.playing = this.selected.length > 0 ? true : false;
+    this.enabled = this.playing;
+    this.save();
     this.applyPlayback();
     this.syncUI();
   }
@@ -131,6 +170,8 @@ class FocusAmbience {
   togglePlay() {
     if (!this.selected.length) return;
     this.playing = !this.playing;
+    this.enabled = this.playing;
+    this.save();
     this.applyPlayback();
     this.syncUI();
   }
@@ -138,6 +179,7 @@ class FocusAmbience {
   clearAll() {
     this.selected = [];
     this.playing = false;
+    this.enabled = false;
     this.save();
     this.applyPlayback();
     this.syncUI();
@@ -157,7 +199,7 @@ class FocusAmbience {
     const t = window.focusTimer;
     let last = { mode: t ? t.mode : null, state: t ? t.state : null };
     // Page reopened in the middle of a study session: continue the sounds
-    if (t && t.state === 'running' && (t.mode === 'focus' || t.mode === 'free') && this.selected.length) {
+    if (t && t.state === 'running' && (t.mode === 'focus' || t.mode === 'free') && this.selected.length && this.enabled) {
       this.playing = true;
       setTimeout(() => this.applyPlayback(), 0);
     }
@@ -165,7 +207,7 @@ class FocusAmbience {
       const { mode, state } = e.detail || {};
       const study = mode === 'focus' || mode === 'free';
       if (state !== last.state || mode !== last.mode) {
-        if (study && state === 'running') this.playing = this.selected.length > 0;   // session started / resumed
+        if (study && state === 'running') this.playing = this.enabled && this.selected.length > 0;   // session started / resumed
         else if (last.state === 'running') this.playing = false;                     // paused, reset, break
         this.applyPlayback();
         this.syncUI();

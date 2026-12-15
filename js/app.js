@@ -210,23 +210,73 @@ function initKeyboard() {
 }
 
 /* ---------- Alert sounds ---------- */
+// Shared with the phone: picking a sound / volume on either device changes it on the other (the newest change wins)
+window.FocusAlert = {
+  stamp() { return Date.now() + ((window.focusWS && window.focusWS.clockOffset) || 0); },
+  send() {
+    const at = this.stamp();
+    localStorage.setItem('alert_changed_at', String(at));
+    clearTimeout(this._t);
+    this._t = setTimeout(() => {
+      if (window.focusWS) window.focusWS.send('ALERT_SETTINGS', {
+        key: localStorage.getItem('alert_sound') || 'sparkle',
+        volume: parseInt(localStorage.getItem('alert_volume') || '75', 10),
+        changedAt: at
+      });
+    }, 200);
+  },
+  fromPhone(o) {
+    if (!o) return;
+    const mine = parseInt(localStorage.getItem('alert_changed_at') || '0', 10);
+    const at = o.changedAt || 0;
+    if (at < mine) { this.send(); return; }        // the page changed it later: the phone takes the page's choice
+    const note = document.getElementById('alert-phone-note');
+    if (o.key === 'device') {
+      // A tone from the phone's own sounds cannot play in the browser: the page keeps its sound
+      if (note) { note.textContent = '📱 الهاتف يستخدم نغمة من أصوات الهاتف'; note.hidden = false; }
+    } else {
+      if (note) note.hidden = true;
+      const id = (window.FocusTimer || { alertId: (x) => x }).alertId(o.key);
+      localStorage.setItem('alert_sound', id);
+      document.querySelectorAll('.alert-option').forEach((x) => x.classList.toggle('active', x.dataset.alert === id));
+    }
+    if (typeof o.volume === 'number') {
+      localStorage.setItem('alert_volume', String(o.volume));
+      const vol = document.getElementById('alert-volume');
+      if (vol) vol.value = String(o.volume);
+    }
+    if (at) localStorage.setItem('alert_changed_at', String(at));
+  }
+};
+
 function initAlertSounds() {
   const opts = document.querySelectorAll('.alert-option');
   const vol = document.getElementById('alert-volume');
   const test = document.getElementById('btn-test-alert');
   const current = (window.FocusTimer || { alertId: (x) => x || 'sparkle' }).alertId(localStorage.getItem('alert_sound'));
   localStorage.setItem('alert_sound', current);
+  const box = document.getElementById('alert-options');
+  if (box && !document.getElementById('alert-phone-note')) {
+    const note = document.createElement('p');
+    note.id = 'alert-phone-note';
+    note.className = 'alert-phone-note';
+    note.hidden = true;
+    box.insertAdjacentElement('afterend', note);
+  }
   opts.forEach((o) => {
     o.classList.toggle('active', o.dataset.alert === current);
     o.addEventListener('click', () => {
       localStorage.setItem('alert_sound', o.dataset.alert);
       opts.forEach((x) => x.classList.toggle('active', x === o));
+      const note = document.getElementById('alert-phone-note');
+      if (note) note.hidden = true;
       if (window.focusTimer) window.focusTimer.playChime(o.dataset.alert);
+      window.FocusAlert.send();
     });
   });
   if (vol) {
     vol.value = localStorage.getItem('alert_volume') || '75';
-    vol.addEventListener('input', () => localStorage.setItem('alert_volume', vol.value));
+    vol.addEventListener('input', () => { localStorage.setItem('alert_volume', vol.value); window.FocusAlert.send(); });
   }
   if (test) test.addEventListener('click', () => window.focusTimer && window.focusTimer.playChime());
   if (window.focusTimer) window.focusTimer.preloadChime();

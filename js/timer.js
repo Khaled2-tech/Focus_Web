@@ -164,6 +164,17 @@ class FocusTimer {
   /* ---------- phone link ---------- */
   // While the phone is connected it runs the session (notification, alert, history); the page mirrors it.
   linked() { return !!(window.focusWS && window.focusWS.isConnected); }
+  /** The phone is counting and its state arrived less than 2.5 s ago: show the phone's numbers only. */
+  phoneDriving() { return this.linked() && Date.now() - (this.lastRemoteAt || 0) < 2500; }
+
+  /** With the phone connected the page does not count by itself; it only counts if the phone goes quiet. */
+  followPhone() {
+    if (this.intervalId) { clearInterval(this.intervalId); this.intervalId = null; }
+    clearTimeout(this.remoteWatchdog);
+    this.remoteWatchdog = setTimeout(() => {
+      if (this.state === 'running' && !this.intervalId) this.intervalId = setInterval(() => this.tick(), 1000);
+    }, 2500);
+  }
   phonePhase(mode) { return mode === 'short_break' ? 'short_break' : mode === 'long_break' ? 'long_break' : 'study'; }
 
   /* ---------- controls ---------- */
@@ -178,7 +189,8 @@ class FocusTimer {
       phase: this.mode === 'free' ? 'free' : this.phonePhase(this.mode),
       timerMode: this.mode === 'free' ? 'free' : 'pomodoro'
     });
-    this.intervalId = setInterval(() => this.tick(), 1000);
+    if (this.linked()) { this.lastRemoteAt = Date.now(); this.followPhone(); }
+    else this.intervalId = setInterval(() => this.tick(), 1000);
     this.emitState();
   }
 
@@ -230,6 +242,7 @@ class FocusTimer {
   }
 
   tick() {
+    if (this.phoneDriving()) { this.followPhone(); return; }
     if ((this.freeSeconds + this.remainingSeconds) % 5 === 0) this.saveState();
     if (this.mode === 'free') {
       this.freeSeconds++;
@@ -368,6 +381,7 @@ class FocusTimer {
 
   /* ---------- phone sync ---------- */
   syncFromRemote(data) {
+    const prevMode = this.mode, prevState = this.state;
     if (data.settings && window.FocusSettings) window.FocusSettings.fromPhone(data.settings);
     // The phone sends mode "pomodoro"/"free" and phase "study"/"short_break"/"long_break"
     if (data.mode === 'pomodoro' || data.mode === 'free') {
@@ -400,17 +414,21 @@ class FocusTimer {
     if (typeof data.remainingSeconds === 'number') this.remainingSeconds = data.remainingSeconds;
     if (typeof data.totalSeconds === 'number') this.totalSeconds = data.totalSeconds;
     if (typeof data.elapsedSeconds === 'number' && this.mode === 'free') this.freeSeconds = data.elapsedSeconds;
+    this.lastRemoteAt = Date.now();
     if (data.state) {
+      const changed = data.state !== this.state;
       this.state = data.state;
       this.updatePlayPauseIcon(this.state === 'running');
-      if (this.state === 'running' && !this.intervalId) {
-        this.intervalId = setInterval(() => this.tick(), 1000);
-      } else if (this.state !== 'running' && this.intervalId) {
-        clearInterval(this.intervalId);
-        this.intervalId = null;
+      if (this.state === 'running') {
+        // The phone is the clock: its time is shown second by second, no local counting
+        this.followPhone();
+      } else {
+        clearTimeout(this.remoteWatchdog);
+        if (this.intervalId) { clearInterval(this.intervalId); this.intervalId = null; }
       }
-      this.emitState();
+      if (changed) this.emitState();
     }
+    if (this.mode !== prevMode && this.state === prevState) this.emitState();
     this.render();
   }
 }

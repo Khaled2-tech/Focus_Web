@@ -17,6 +17,10 @@ class FocusWebSocket {
     this.standalone = loc.protocol === 'https:';
     this.reconnectTimer = null;
     this.isConnected = false;
+    this.clockOffset = 0;      // phone clock - tablet clock (ms)
+    this.lastSeen = 0;         // last message from the phone
+    this.heartbeat = null;
+    this.retryDelay = 1000;
 
     // Elements
     this.statusDot = document.getElementById('sidebar-status-dot');
@@ -26,6 +30,14 @@ class FocusWebSocket {
     this.phoneText = document.getElementById('settings-phone-text');
 
     this.connect();
+    // Coming back to the tab / Wi-Fi back: reconnect at once instead of waiting
+    const wake = () => {
+      if (this.standalone) return;
+      if (!this.ws || this.ws.readyState > WebSocket.OPEN) { this.retryDelay = 1000; this.connect(); }
+      else if (this.ws.readyState === WebSocket.OPEN) this.send('REQUEST_SYNC', {});
+    };
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+    window.addEventListener('online', wake);
   }
 
   connect(newUrl = null) {
@@ -35,8 +47,10 @@ class FocusWebSocket {
     }
 
     if (this.ws) {
-      this.ws.close();
+      const old = this.ws;
       this.ws = null;
+      old.onopen = old.onmessage = old.onclose = old.onerror = null;   // an old socket must not change the status
+      try { old.close(); } catch (e) {}
     }
 
     if (this.standalone) {
@@ -45,38 +59,51 @@ class FocusWebSocket {
       return;
     }
 
-    this.updateStatus(false, 'جارٍ الاتصال...');
+    // While re-connecting quietly, keep showing "متصل" (no flicker); only a real loss shows "غير متصل"
+    if (!this.isConnected) this.updateStatus(false, 'جارٍ الاتصال...');
 
     try {
-      this.ws = new WebSocket(this.url);
+      const ws = new WebSocket(this.url);
+      this.ws = ws;
+      const openTimeout = setTimeout(() => { if (ws.readyState !== WebSocket.OPEN) { try { ws.close(); } catch (e) {} } }, 5000);
 
-      this.ws.onopen = () => {
+      ws.onopen = () => {
+        clearTimeout(openTimeout);
         this.isConnected = true;
+        this.lastSeen = Date.now();
+        this.retryDelay = 1000;
+        clearTimeout(this.lostTimer);
         this.updateStatus(true, 'متصل بالهاتف');
         clearTimeout(this.reconnectTimer);
         this.send('REQUEST_SYNC', {});
+        this.startHeartbeat();
       };
 
-      this.ws.onmessage = (event) => {
+      ws.onmessage = (event) => {
+        this.lastSeen = Date.now();
         try {
           const msg = JSON.parse(event.data);
+          if (typeof msg.serverNow === 'number') {
+            // Smoothed phone-clock offset (used to compare which change is newer)
+            const off = msg.serverNow - Date.now();
+            this.clockOffset = this.clockOffset ? Math.round(this.clockOffset * 0.8 + off * 0.2) : off;
+          }
           this.handleMessage(msg);
         } catch (e) {
           console.error('Invalid WS message:', event.data);
         }
       };
 
-      this.ws.onclose = () => {
-        this.isConnected = false;
-        this.updateStatus(false, 'غير متصل (يعمل محلياً)');
-        if (window.focusStats) window.focusStats.renderSource();
+      ws.onclose = () => {
+        clearTimeout(openTimeout);
+        if (this.ws !== ws) return;
+        this.ws = null;
+        this.stopHeartbeat();
+        this.onLinkLost();
         this.scheduleReconnect();
       };
 
-      this.ws.onerror = () => {
-        this.isConnected = false;
-        this.updateStatus(false, 'تعذر الاتصال بالهاتف');
-      };
+      ws.onerror = () => {};   // onclose follows and handles it
     } catch (err) {
       this.isConnected = false;
       this.updateStatus(false, 'وضع مستقل');
@@ -84,11 +111,35 @@ class FocusWebSocket {
     }
   }
 
+  /** Link dropped: give it 4 s to come back before the page says "غير متصل" and counts by itself. */
+  onLinkLost() {
+    if (!this.isConnected) return;
+    clearTimeout(this.lostTimer);
+    this.lostTimer = setTimeout(() => {
+      if (this.ws && this.ws.readyState === WebSocket.OPEN) return;
+      this.isConnected = false;
+      this.updateStatus(false, 'غير متصل (يعمل محلياً)');
+      if (window.focusStats) window.focusStats.renderSource();
+    }, 4000);
+  }
+
+  startHeartbeat() {
+    this.stopHeartbeat();
+    this.heartbeat = setInterval(() => {
+      if (!this.ws || this.ws.readyState !== WebSocket.OPEN) return;
+      this.send('PING', {});
+      // Nothing heard from the phone for 12 s: the socket is dead, open a fresh one
+      if (Date.now() - this.lastSeen > 12000) { try { this.ws.close(); } catch (e) {} }
+    }, 3000);
+  }
+
+  stopHeartbeat() { clearInterval(this.heartbeat); this.heartbeat = null; }
+
   scheduleReconnect() {
     clearTimeout(this.reconnectTimer);
-    this.reconnectTimer = setTimeout(() => {
-      this.connect();
-    }, 6000);
+    const wait = this.retryDelay;
+    this.retryDelay = Math.min(5000, Math.round(this.retryDelay * 1.6));
+    this.reconnectTimer = setTimeout(() => this.connect(), wait);
   }
 
   send(type, payload = {}) {
@@ -117,6 +168,13 @@ class FocusWebSocket {
         if (window.focusStats && msg.payload) window.focusStats.onPhoneSessions(msg.payload.sessions || []);
         break;
       case 'PONG':
+      case 'PING':
+        break;
+      case 'AMBIENT_STATE':
+        if (window.focusAmbience) window.focusAmbience.fromPhone(msg.payload);
+        break;
+      case 'ALERT_STATE':
+        if (window.FocusAlert) window.FocusAlert.fromPhone(msg.payload);
         break;
       default:
         console.log('WS received:', msg);

@@ -640,7 +640,6 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 .s-title-icon { display: flex; align-items: center; gap: 10px; }
 .s-icon { width: 34px; height: 34px; border-radius: 10px; display: inline-grid; place-items: center; color: #fff; background: linear-gradient(135deg, #6C5CF5, #5146D8); box-shadow: 0 4px 14px rgba(81, 70, 216, 0.35); flex-shrink: 0; }
 .s-icon svg { width: 18px; height: 18px; }
-.soundscape .sounds-header nav.s-title-icon { display: flex; align-items: center; gap: 10px; }
 .s-card-sub { font-size: 14px; color: var(--muted); margin: -4px 0 6px; line-height: 1.7; }
 .reminder-time { display: flex; align-items: center; gap: 6px; }
 .select-input.small { min-width: 70px; width: auto; padding: 8px 12px 8px 30px; background-position: left 10px center; text-align: center; }
@@ -654,3 +653,6 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 .reminder-x:hover { color: #fff; background: rgba(255, 255, 255, 0.12); }
 #reminder-stop:disabled { opacity: .45; cursor: default; }
 @media (max-width: 640px) { .reminder-time { width: 100%; justify-content: flex-end; } }
+
+/* Note under the alert sounds when the phone uses one of its own tones */
+.alert-phone-note { margin: 10px 2px 0; font-size: 13px; color: rgba(255,255,255,.72); }
