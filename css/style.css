@@ -656,3 +656,10 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 
 /* Note under the alert sounds when the phone uses one of its own tones */
 .alert-phone-note { margin: 10px 2px 0; font-size: 13px; color: rgba(255,255,255,.72); }
+
+/* ---------- Data export / import card ---------- */
+.data-actions { display: flex; gap: 12px; margin-top: 14px; }
+.data-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
+.data-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
+.data-btn:disabled { opacity: .55; cursor: default; }
+@media (max-width: 480px) { .data-actions { flex-direction: column; } }

@@ -710,3 +710,137 @@ class FocusStats {
 }
 
 window.FocusStats = FocusStats;
+
+
+/* ============================================================
+   تصدير البيانات / استيراد البيانات
+   One readable JSON file shared by the website and the phone app:
+   { app: "Focus", format: "focus-sessions", version: 1, ..., sessions: [...] }
+   Only files with this header are accepted on import.
+   ============================================================ */
+const FocusDataFile = {
+  pad(n) { return String(n).padStart(2, '0'); },
+  date(ms) { const d = new Date(ms); return d.getFullYear() + '-' + this.pad(d.getMonth() + 1) + '-' + this.pad(d.getDate()); },
+  time(ms) { const d = new Date(ms); return this.pad(d.getHours()) + ':' + this.pad(d.getMinutes()); },
+
+  counts(list) {
+    const c = { focus: 0, free: 0, short_break: 0, long_break: 0, studySeconds: 0 };
+    list.forEach((s) => { if (c[s.type] !== undefined && !s.partial) c[s.type]++; if (FocusStats.isFocus(s)) c.studySeconds += s.seconds; });
+    return c;
+  },
+
+  build(list, from) {
+    const sorted = list.slice().sort((a, b) => a.end - b.end);
+    const c = this.counts(sorted);
+    return {
+      app: 'Focus',
+      format: 'focus-sessions',
+      version: 1,
+      exported_from: from,
+      exported_at: this.date(Date.now()) + ' ' + this.time(Date.now()),
+      summary: {
+        study_sessions: c.focus,
+        free_focus: c.free,
+        short_breaks: c.short_break,
+        long_breaks: c.long_break,
+        study_minutes: Math.round(c.studySeconds / 60),
+        total_entries: sorted.length
+      },
+      sessions: sorted.map((s) => {
+        const o = {
+          type: s.type,
+          name: OV_TYPE[s.type],
+          date: this.date(s.end),
+          start: this.time(s.end - s.seconds * 1000),
+          end: this.time(s.end),
+          minutes: Math.round(s.seconds / 60),
+          seconds: Math.round(s.seconds),
+          end_ms: s.end,
+          id: String(s.id),
+          source: s.src === 'app' ? 'app' : 'web'
+        };
+        if (s.partial) o.partial = true;
+        return o;
+      })
+    };
+  },
+
+  // Returns the sessions of a valid Focus file, or null when the file is not one
+  parse(text) {
+    let o;
+    try { o = JSON.parse(text); } catch (e) { return null; }
+    if (!o || o.app !== 'Focus' || o.format !== 'focus-sessions' || !Array.isArray(o.sessions)) return null;
+    return o.sessions.map((x) => x && ({
+      id: x.id, type: x.type, seconds: Number(x.seconds), end: Number(x.end_ms),
+      src: x.source === 'app' ? 'app' : 'web', partial: x.partial === true
+    })).filter((x) => x && x.id && OV_TYPE[x.type] && x.seconds > 0 && x.end > 0);
+  }
+};
+
+(function setupDataCard() {
+  const init = () => {
+    const exp = document.getElementById('data-export');
+    const imp = document.getElementById('data-import');
+    const file = document.getElementById('data-import-file');
+    const summary = document.getElementById('data-summary');
+    if (!exp || !imp || !file) return;
+    let toast = document.querySelector('.save-toast');
+    if (!toast) { toast = document.createElement('div'); toast.className = 'save-toast'; document.body.appendChild(toast); }
+    const say = (t, ms) => {
+      toast.textContent = t; toast.classList.add('show');
+      clearTimeout(say.t); say.t = setTimeout(() => toast.classList.remove('show'), ms || 3200);
+    };
+    const n = (x) => FocusStats.num(x);
+    const refresh = () => {
+      const st = window.focusStats;
+      if (!summary || !st) return;
+      const c = FocusDataFile.counts(st.sessions);
+      summary.textContent = `${n(c.focus)} جلسة مذاكرة • ${n(c.free)} تركيز حر • ${n(c.short_break)} استراحة قصيرة • ${n(c.long_break)} استراحة طويلة`;
+    };
+    refresh();
+    document.querySelectorAll('.settings-nav-item[data-section="prefs"]').forEach((b) => b.addEventListener('click', () => setTimeout(refresh, 50)));
+    setInterval(refresh, 30000);
+
+    exp.addEventListener('click', async () => {
+      const st = window.focusStats;
+      if (!st) return;
+      try { await st.ready; } catch (e) {}
+      if (!st.sessions.length) { say('لا توجد جلسات محفوظة لتصديرها بعد'); return; }
+      const data = FocusDataFile.build(st.sessions, 'website');
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = 'focus-data-' + FocusDataFile.date(Date.now()) + '.json';
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      say(`تم تصدير ${n(data.sessions.length)} عنصرًا إلى ملف ${a.download}`);
+    });
+
+    imp.addEventListener('click', () => { file.value = ''; file.click(); });
+    file.addEventListener('change', async () => {
+      const f = file.files && file.files[0];
+      if (!f) return;
+      const st = window.focusStats;
+      if (!st) return;
+      if (!/\.json$/i.test(f.name)) { say('اختر ملف بيانات Focus (بصيغة ‎.json‎) فقط'); return; }
+      let text = '';
+      try { text = await f.text(); } catch (e) { say('تعذرت قراءة الملف'); return; }
+      const list = FocusDataFile.parse(text);
+      if (!list) { say('هذا الملف ليس ملف بيانات صدّره موقع Focus أو تطبيق Focus'); return; }
+      try { await st.ready; } catch (e) {}
+      const added = st.merge(list);
+      const ok = await st.store(added);
+      if (added.length) { st.range = 'all'; localStorage.setItem('overview_range', 'all'); }
+      st.render(true);
+      refresh();
+      if (!added.length) { say('كل الجلسات في هذا الملف موجودة بالفعل'); return; }
+      const c = FocusDataFile.counts(added);
+      say(`${ok ? 'تم استيراد' : 'تم عرض'} ${n(added.length)} عنصرًا جديدًا: ${n(c.focus + c.free)} مذاكرة • ${n(c.short_break)} قصيرة • ${n(c.long_break)} طويلة`, 4500);
+      // Show them in "نظرة عامة"
+      const nav = document.querySelector('.settings-nav-item[data-section="timeline"]');
+      if (nav) setTimeout(() => nav.click(), 900);
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0));
+  else setTimeout(init, 0);
+})();
