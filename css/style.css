@@ -663,3 +663,12 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 .data-btn svg { width: 18px; height: 18px; flex-shrink: 0; }
 .data-btn:disabled { opacity: .55; cursor: default; }
 @media (max-width: 480px) { .data-actions { flex-direction: column; } }
+
+.ov-log-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 14px; }
+.ov-log-head .ov-chart-title { margin-bottom: 0; }
+.log-toggle { height: 34px; padding: 0 16px; border-radius: 10px; font-size: 14px; font-weight: 700; color: #fff; background: linear-gradient(135deg, var(--primary-2), var(--primary)); border: 1px solid transparent; box-shadow: 0 4px 14px rgba(81, 70, 216, 0.4); transition: box-shadow .2s, transform .15s, background .2s; }
+.log-toggle:hover { box-shadow: 0 6px 20px rgba(108, 92, 245, 0.5); }
+.log-toggle:active { transform: scale(.96); }
+.log-toggle[aria-expanded="false"] { background: rgba(255, 255, 255, 0.08); border-color: var(--glass-border); box-shadow: none; }
+.timeline-list.is-collapsed { display: none; }
+.ov-data-card { margin-top: 28px; }

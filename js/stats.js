@@ -844,3 +844,25 @@ const FocusDataFile = {
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => setTimeout(init, 0));
   else setTimeout(init, 0);
 })();
+
+(function setupLogToggle() {
+  const init = () => {
+    const btn = document.getElementById('log-toggle');
+    const list = document.getElementById('timeline-list');
+    if (!btn || !list) return;
+    const apply = (show) => {
+      list.classList.toggle('is-collapsed', !show);
+      btn.textContent = show ? 'إخفاء' : 'عرض';
+      btn.setAttribute('aria-expanded', show ? 'true' : 'false');
+    };
+    let show = true;
+    try { show = localStorage.getItem('focus_log_visible') !== '0'; } catch (e) {}
+    apply(show);
+    btn.addEventListener('click', () => {
+      show = !show;
+      apply(show);
+      try { localStorage.setItem('focus_log_visible', show ? '1' : '0'); } catch (e) {}
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
+})();

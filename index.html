@@ -179,7 +179,7 @@
         <p class="s-sub">اختر صوتًا أو أكثر، وسيعمل باستمرار طوال جلسة المذاكرة، ويتوقف عند الإيقاف المؤقت والاستراحة، وقبل صوت التنبيه مباشرة.</p>
         <div class="s-card soundscape in-settings">
           <div class="sounds-header">
-            <nav role="tablist"><button class="nav-link active" type="button">أصوات الأجواء</button></nav>
+            <nav role="tablist"><button class="nav-link active" type="button">الأجواء</button></nav>
             <div class="sounds-controls" dir="ltr">
               <button class="play-button" type="button" data-amb-play aria-label="Play sounds" aria-pressed="false"></button>
               <button class="reset-button" type="button" data-amb-reset aria-label="Clear sounds"></button>
@@ -304,10 +304,21 @@
             <div class="ov-chart-wrap ov-curve-wrap"><canvas id="stats-curve-canvas"></canvas><div id="ov-curve-tip" class="ov-curve-tip" hidden></div></div>
           </div>
           <div class="ov-group">
-            <h4 class="ov-chart-title">سجل الجلسات</h4>
+            <div class="ov-log-head">
+              <h4 class="ov-chart-title">سجل الجلسات</h4>
+              <button type="button" id="log-toggle" class="log-toggle" aria-expanded="true" aria-controls="timeline-list">إخفاء</button>
+            </div>
             <div id="timeline-list" class="timeline-list"></div>
           </div>
           <p id="overview-source" class="ov-source"></p>
+          <div class="s-card data-card ov-data-card" id="data-card">
+            <h3 class="s-card-title">تصدير البيانات</h3>
+            <div class="data-actions">
+              <button type="button" id="data-export" class="weekly-btn primary data-btn"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span>تصدير البيانات</span></button>
+              <button type="button" id="data-import" class="weekly-btn data-btn"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>استيراد البيانات</span></button>
+              <input type="file" id="data-import-file" accept=".json,application/json" hidden>
+            </div>
+          </div>
         </div>
       </section>
       <!-- Timeline (start → end, where are we now) -->
@@ -419,18 +430,6 @@
               <option value="piano">🎹 Piano</option>
               <option value="success">🏆 Success</option>
             </select>
-          </div>
-        </div>
-        <div class="s-card data-card" id="data-card">
-          <h3 class="s-card-title">تصدير البيانات</h3>
-          <p class="s-card-sub">احفظ كل جلسات المذاكرة والتركيز الحر والاستراحات القصيرة والطويلة في ملف، أو استوردها من ملف صدّره موقع Focus أو تطبيق Focus.</p>
-          <div class="s-row">
-            <div class="s-label"><h5>السجل المحفوظ</h5><p id="data-summary">—</p></div>
-          </div>
-          <div class="data-actions">
-            <button type="button" id="data-export" class="weekly-btn primary data-btn"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></svg><span>تصدير البيانات</span></button>
-            <button type="button" id="data-import" class="weekly-btn data-btn"><svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg><span>استيراد البيانات</span></button>
-            <input type="file" id="data-import-file" accept=".json,application/json" hidden>
           </div>
         </div>
         <div class="s-card">
