@@ -114,7 +114,7 @@ class FocusTimer {
       btn.addEventListener('click', () => {
         const a = btn.dataset.action;
         if (a === 'toggle') this.togglePlayPause();
-        else if (a === 'reset') this.reset();
+        else if (a === 'reset') this.openResetDialog();
         else if (a === 'skip') this.skip();
         else if (a === 'add5') this.addTime(5 * 60);
       });
@@ -204,25 +204,57 @@ class FocusTimer {
     this.emitState();
   }
 
-  reset() {
+  /** "إعادة ضبط المؤقت؟" — two choices: this session only, or the whole cycle. Same dialog in free focus. */
+  openResetDialog() {
+    const d = document.getElementById('reset-dialog');
+    if (!d) { this.reset('cycle'); return; }
+    if (!d.dataset.wired) {
+      d.dataset.wired = '1';
+      const close = () => { d.classList.remove('show'); setTimeout(() => { d.hidden = true; }, 250); };
+      d.querySelector('#reset-close').addEventListener('click', close);
+      d.addEventListener('click', (e) => { if (e.target === d) close(); });
+      document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !d.hidden) close(); });
+      d.querySelectorAll('[data-reset-scope]').forEach((btn) => btn.addEventListener('click', () => {
+        this.reset(btn.dataset.resetScope);
+        close();
+      }));
+    }
+    d.hidden = false;
+    requestAnimationFrame(() => d.classList.add('show'));
+  }
+
+  /**
+   * scope 'session': the current session goes back to its start.
+   * scope 'cycle': back to the first study session and the dots cleared.
+   * Time already spent is kept in the log; nothing starts until the user presses start.
+   */
+  reset(scope = 'cycle') {
+    const whole = scope !== 'session';
     clearInterval(this.intervalId);
     this.intervalId = null;
     this.state = 'idle';
-    // Free focus has no end: resetting the clock is what saves the session
-    if (this.mode === 'free' && this.freeSeconds >= 60 && window.focusStats) window.focusStats.recordSession('free', this.freeSeconds);
-    // A study session stopped part-way: keep the minutes already studied in the focus time
-    if (this.mode === 'focus' && window.focusStats) {
-      const studied = Math.max(0, this.totalSeconds - this.remainingSeconds);
-      if (studied >= 60) window.focusStats.recordSession('focus', studied, true);
+    if (this.mode === 'free') {
+      if (this.freeSeconds >= 60 && window.focusStats) window.focusStats.recordSession('free', this.freeSeconds);
+      this.freeSeconds = 0;
+    } else {
+      const spent = Math.max(0, this.totalSeconds - this.remainingSeconds);
+      if (spent >= 60 && window.focusStats) window.focusStats.recordSession(this.mode, spent, true);
     }
-    if (this.mode === 'free') this.freeSeconds = 0;
-    else this.remainingSeconds = this.totalSeconds;
-    // Reset also clears the completed-session dots
-    this.cycleCount = 0;
+    if (whole) this.cycleCount = 0;
+    if (this.mode !== 'free') {
+      if (whole && this.mode !== 'focus') {
+        this.setMode('focus');
+      } else {
+        const mins = this.mode === 'focus' ? this.focusDuration : (this.mode === 'short_break' ? this.shortBreakDuration : this.longBreakDuration);
+        this.totalSeconds = mins * 60;
+        this.remainingSeconds = this.totalSeconds;
+      }
+    }
     this.updateCycleDots();
     this.updatePlayPauseIcon(false);
     this.render();
-    if (window.focusWS) window.focusWS.send('ACTION_RESET', { mode: this.mode });
+    this.saveState();
+    if (window.focusWS) window.focusWS.send('ACTION_RESET', { mode: this.mode, scope: whole ? 'cycle' : 'session' });
     this.emitState();
   }
 
