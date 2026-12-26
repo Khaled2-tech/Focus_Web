@@ -315,21 +315,50 @@ class FocusStats {
     return set;
   }
 
+  // Days with any session (study or break)
+  activeDays() {
+    const set = new Set();
+    this.sessions.forEach((s) => set.add(FocusStats.dayKey(s.end)));
+    return set;
+  }
+
+  // A rest day with no session is left out: it neither counts nor breaks the streak
+  static isRest(d) { return !!(window.FocusRest && window.FocusRest.isRestDay(d)); }
+
   streaks() {
     const days = this.focusDays();
+    const active = this.activeDays();
+    const skip = (d) => FocusStats.isRest(d) && !active.has(FocusStats.dayKey(d));
     let d = FocusStats.startOfDay(Date.now());
     if (!days.has(FocusStats.dayKey(d))) d = FocusStats.addDays(d, -1);   // today not started yet
     let current = 0;
-    while (days.has(FocusStats.dayKey(d))) { current++; d = FocusStats.addDays(d, -1); }
+    for (let i = 0; i < 3660; i++) {
+      if (days.has(FocusStats.dayKey(d))) current++;
+      else if (!skip(d)) break;
+      d = FocusStats.addDays(d, -1);
+    }
+    let best = 0, run = 0;
     const sorted = [...days].sort();
-    let best = 0, run = 0, prev = null;
-    sorted.forEach((k) => {
-      const t = new Date(k + 'T00:00:00');
-      run = prev && Math.round((t - prev) / 86400000) === 1 ? run + 1 : 1;
-      best = Math.max(best, run);
-      prev = t;
-    });
+    if (sorted.length) {
+      let t = new Date(sorted[0] + 'T00:00:00');
+      const end = FocusStats.startOfDay(Date.now());
+      for (let i = 0; i < 36600 && t <= end; i++) {
+        if (days.has(FocusStats.dayKey(t))) { run++; best = Math.max(best, run); }
+        else if (!skip(t)) run = 0;
+        t = FocusStats.addDays(t, 1);
+      }
+    }
     return { current, best };
+  }
+
+  // Days in a range that count for the averages (rest days with no session are left out)
+  countedDays(from, to) {
+    const active = this.activeDays();
+    let n = 0;
+    for (let t = new Date(from); t.getTime() < to; t = FocusStats.addDays(t, 1)) {
+      if (!(FocusStats.isRest(t) && !active.has(FocusStats.dayKey(t)))) n++;
+    }
+    return Math.max(1, n);
   }
 
   // Flocus-like score: sessions, daily goal, breaks balance and streak (no tasks in Focus)
@@ -376,7 +405,7 @@ class FocusStats {
     const cur = this.sum(b.from, b.to);
     const prev = b.prevFrom !== null ? this.sum(b.prevFrom, b.from) : null;
     const st = this.streaks();
-    const dayCount = Math.max(1, Math.round((b.to - b.from) / 86400000));
+    const dayCount = (b.to - b.from) <= 400 * 86400000 ? this.countedDays(b.from, b.to) : Math.max(1, Math.round((b.to - b.from) / 86400000));
     const curScore = this.score(cur, dayCount, st.current);
     const prevScore = prev ? this.score(prev, dayCount, Math.max(0, st.current - dayCount)) : null;
 

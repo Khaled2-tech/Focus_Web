@@ -1,4 +1,4 @@
-const CACHE_NAME = 'focus-web-v34';
+const CACHE_NAME = 'focus-web-v35';
 const SOUNDS_CACHE = 'focus-sounds-cache';
 const THEMES_CACHE = 'focus-themes-cache';
 const THUMBS_CACHE = 'focus-thumbs-cache';
@@ -8,6 +8,7 @@ const STATIC_ASSETS = [
   './css/style.css',
   './fonts/fonts.css',
   './js/app.js',
+  './js/rest.js',
   './js/reminder.js',
   './js/timer.js',
   './js/websocket.js',

@@ -65,6 +65,7 @@
   function check() {
     if (localStorage.getItem(K.on) !== '1') return;
     if (localStorage.getItem(K.fired) === todayKey()) return;
+    if (window.FocusRest && window.FocusRest.isRestDay(new Date())) return;   // no reminder on a rest day
     const [h, m] = getTime().split(':').map(Number);
     const now = new Date();
     const target = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m, 0).getTime();

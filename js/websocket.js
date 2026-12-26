@@ -176,6 +176,9 @@ class FocusWebSocket {
       case 'ALERT_STATE':
         if (window.FocusAlert) window.FocusAlert.fromPhone(msg.payload);
         break;
+      case 'REST_STATE':
+        if (window.FocusRest) window.FocusRest.fromPhone(msg.payload);
+        break;
       default:
         console.log('WS received:', msg);
     }

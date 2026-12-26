@@ -685,3 +685,20 @@ body[data-view="ambient"] .top-quote.show { opacity: 0; }
 .reset-choice-icon { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: rgba(81, 70, 216, 0.55); }
 .reset-choice.primary .reset-choice-icon { background: rgba(255, 255, 255, 0.2); }
 .reset-choice-icon svg { width: 20px; height: 20px; }
+
+/* ---------- Rest days ---------- */
+.nav-rest-icon { display: inline-flex; width: 20px; height: 20px; }
+.nav-rest-icon svg { width: 19px; height: 19px; color: var(--primary-2); }
+.rest-card .s-icon svg { width: 20px; height: 20px; }
+.rest-days { display: flex; justify-content: space-between; gap: 8px; margin: 18px 0 6px; transition: opacity .2s ease; }
+.rest-card.off .rest-days { opacity: .5; }
+.rest-day { width: 42px; height: 42px; flex: 0 0 42px; border-radius: 50%; font-size: 16px; font-weight: 700; color: #D0C9EC; background: rgba(255, 255, 255, 0.06); border: 1px solid rgba(255, 255, 255, 0.18); transition: background .2s ease, border-color .2s ease, color .2s ease, box-shadow .2s ease; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.rest-day:hover { border-color: rgba(255, 255, 255, 0.4); }
+.rest-day.selected { background: var(--primary); border: 2px solid #A88BFF; color: #fff; box-shadow: 0 0 14px var(--glow); }
+.rest-summary { text-align: center; color: #D0C9EC; font-size: 13px; margin-top: 14px; }
+.rest-hint { text-align: center; color: var(--muted); font-size: 12px; margin-top: 4px; }
+.rest-card { position: relative; }
+.rest-toast { position: absolute; left: 50%; bottom: 14px; transform: translate(-50%, 8px); background: rgba(0, 0, 0, 0.85); color: #fff; font-size: 13px; padding: 7px 12px; border-radius: 8px; opacity: 0; pointer-events: none; transition: opacity .2s ease, transform .2s ease; white-space: nowrap; }
+.rest-toast.show { opacity: 1; transform: translate(-50%, 0); }
+.reminder-rest-note { color: #C4B8FF; margin-top: 4px; }
+@media (max-width: 400px) { .rest-day { width: 36px; height: 36px; flex-basis: 36px; font-size: 15px; } .rest-days { gap: 4px; } }

@@ -134,6 +134,10 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c.552 0 1.005-.449.95-.998a10 10 0 0 0-8.953-8.951c-.55-.055-.998.398-.998.95v8a1 1 0 0 0 1 1z"/><path d="M21.21 15.89A10 10 0 1 1 8 2.83"/></svg>
         <span>الخط الزمني</span>
       </button>
+      <button class="settings-nav-item" data-section="rest">
+        <span class="nav-rest-icon" data-rest-icon aria-hidden="true"></span>
+        <span>أيام الراحة</span>
+      </button>
       <button class="settings-nav-item" data-section="prefs">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="21" x2="14" y1="4" y2="4"/><line x1="10" x2="3" y1="4" y2="4"/><line x1="21" x2="12" y1="12" y2="12"/><line x1="8" x2="3" y1="12" y2="12"/><line x1="21" x2="16" y1="20" y2="20"/><line x1="12" x2="3" y1="20" y2="20"/><line x1="14" x2="14" y1="2" y2="6"/><line x1="8" x2="8" y1="10" y2="14"/><line x1="16" x2="16" y1="18" y2="22"/></svg>
         <span>الإعدادات</span>
@@ -362,6 +366,24 @@
       </section>
 
 
+      <!-- Rest days (shared with the phone) -->
+      <section class="settings-section" data-section="rest">
+        <h2 class="s-title">أيام الراحة</h2>
+        <p class="s-sub">أيام إجازتك من المذاكرة، وتتزامن مع الهاتف.</p>
+        <div class="s-card rest-card off" id="rest-card">
+          <div class="s-card-head">
+            <h3 class="s-card-title s-title-icon"><span class="s-icon" data-rest-icon aria-hidden="true"></span>أيام الراحة</h3>
+            <label class="switch"><input id="rest-enabled" type="checkbox"><span class="slider"></span></label>
+          </div>
+          <p class="s-card-sub">اختر أيام إجازتك من المذاكرة. لن يصلك فيها تذكير المذاكرة، ولن تظهر في الإحصائيات إلا إذا كان فيها جلسة.</p>
+          <div class="rest-days" id="rest-days" dir="rtl"></div>
+          <p class="rest-summary" id="rest-summary"></p>
+          <p class="rest-hint">اضغط مطولًا على أي حرف لترى اسم اليوم كاملًا.</p>
+          <div class="rest-toast" id="rest-toast" role="status" aria-live="polite"></div>
+        </div>
+      </section>
+
+
       <!-- General settings -->
       <section class="settings-section" data-section="prefs">
         <div class="s-title-row">
@@ -410,6 +432,7 @@
             <label class="switch"><input id="reminder-enabled" type="checkbox"><span class="slider"></span></label>
           </div>
           <p class="s-card-sub">اختر وقتًا لتنبيهك ببدء المذاكرة.</p>
+          <p class="s-card-sub reminder-rest-note" id="reminder-rest-note" hidden></p>
           <div class="s-row reminder-row">
             <div class="s-label"><h5>وقت التذكير</h5><p>صباحًا أو مساءً</p></div>
             <div class="reminder-time" dir="ltr">
@@ -504,6 +527,7 @@
     </div>
   </div>
 
+  <script src="js/rest.js"></script>
   <script src="js/reminder.js"></script>
   <script src="js/app.js"></script>
 </body>
